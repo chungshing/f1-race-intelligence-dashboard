@@ -9,6 +9,7 @@ import { RaceControlPanel } from '@/components/chart/RaceControlPanel';
 import { RaceReplay } from '@/components/chart/RaceReplay';
 import { TyreDegradationCard } from '@/components/chart/TyreDegradationCard';
 import { WeatherPanel } from '@/components/chart/WeatherPanel';
+import { AskAnalystButton } from '@/components/chat/AskAnalystButton';
 import { PastWinnersCard } from '@/components/dashboard/PastWinnersCard';
 import { RaceSummaryChips } from '@/components/dashboard/RaceSummaryChips';
 import AppLayout from '@/components/layout/AppLayout';
@@ -21,6 +22,7 @@ import { TabBar } from '@/components/ui/TabBar';
 import { useDriverLookup } from '@/hooks/useDriverLookup';
 import { useMeetingResults } from '@/hooks/useMeetingResults';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { useRaceWeekends } from '@/hooks/useRaceWeekends';
 import { useSessionLaps } from '@/hooks/useSessionLaps';
 import {
     DriverResult,
@@ -73,6 +75,8 @@ export default function RacePage({ params }: { params: Promise<{ meetingkey: str
     const driverLookup = useDriverLookup();
 
     const { data: rows, loading } = useMeetingResults(Number(meetingkey));
+    const { data: weekends } = useRaceWeekends();
+    const circuit = weekends.find((w) => w.meetingKey === Number(meetingkey))?.circuit;
 
     const results = useMemo<RaceResult[]>(
         () =>
@@ -189,13 +193,18 @@ export default function RacePage({ params }: { params: Promise<{ meetingkey: str
     return (
         <AppLayout>
             <div className='space-y-6'>
-                <div className='relative pl-5 before:absolute before:left-0 before:top-1 before:bottom-1 before:w-1 before:bg-red-500 before:rounded-full'>
-                    <span className='text-[10px] font-bold text-red-500 tracking-widest uppercase'>
-                        Grand Prix Results
-                    </span>
-                    <h1 className='text-3xl sm:text-4xl font-black text-white tracking-tight mt-0.5'>
-                        {countryName}
-                    </h1>
+                <div className='flex flex-wrap items-end justify-between gap-3'>
+                    <div className='relative pl-5 before:absolute before:left-0 before:top-1 before:bottom-1 before:w-1 before:bg-red-500 before:rounded-full'>
+                        <span className='text-[10px] font-bold text-red-500 tracking-widest uppercase'>
+                            Grand Prix Results
+                        </span>
+                        <h1 className='text-3xl sm:text-4xl font-black text-white tracking-tight mt-0.5'>
+                            {countryName}
+                        </h1>
+                    </div>
+                    <AskAnalystButton
+                        question={`Walk me through the ${countryName} Grand Prix${circuit ? ` at ${circuit}` : ''}: who won and why?`}
+                    />
                 </div>
 
                 {/* Session Select Bar */}

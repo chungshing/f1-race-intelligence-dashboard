@@ -1,5 +1,6 @@
 'use client';
 
+import { AskAnalystButton } from '@/components/chat/AskAnalystButton';
 import { CareerStats } from '@/components/dashboard/CareerStats';
 import { SeasonSection } from '@/components/dashboard/SeasonSection';
 import AppLayout from '@/components/layout/AppLayout';
@@ -103,6 +104,11 @@ export default function DriverProfilePage({ params }: { params: Promise<{ number
                                 <p className='mt-1.5 font-mono text-xs text-zinc-400'>
                                     #{profile.driverNumber}
                                 </p>
+                                <div className='mt-3'>
+                                    <AskAnalystButton
+                                        question={`How is ${profile.driverName}'s season going?`}
+                                    />
+                                </div>
                             </div>
                         </div>
 
