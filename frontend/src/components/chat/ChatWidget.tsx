@@ -1,5 +1,6 @@
 'use client';
 
+import { ASK_ANALYST_EVENT } from '@/lib/analyst';
 import { MessageCircle, Send, SquarePen, TriangleAlert, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
@@ -94,6 +95,7 @@ export default function ChatWidget() {
     const [loading, setLoading] = useState(false);
     const bottomRef = useRef<HTMLDivElement | null>(null);
     const inputRef = useRef<HTMLInputElement | null>(null);
+    const requestId = useRef(0);
 
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -112,7 +114,21 @@ export default function ChatWidget() {
         return () => window.removeEventListener('keydown', onKey);
     }, [open]);
 
+    // Other pages can open the chat with a question already typed in.
+    useEffect(() => {
+        const onAsk = (e: Event) => {
+            const question = (e as CustomEvent<unknown>).detail;
+            if (typeof question !== 'string') return;
+            setOpen(true);
+            setInput(question);
+            requestAnimationFrame(() => inputRef.current?.focus());
+        };
+        window.addEventListener(ASK_ANALYST_EVENT, onAsk);
+        return () => window.removeEventListener(ASK_ANALYST_EVENT, onAsk);
+    }, []);
+
     const newChat = () => {
+        requestId.current += 1;
         setMessages([]);
         setInput('');
         setLoading(false);
@@ -124,6 +140,7 @@ export default function ChatWidget() {
         if (!question || loading) return;
 
         const next: Message[] = [...messages, { role: 'user', text: question }];
+        const id = ++requestId.current; // changed
         setMessages(next);
         setInput('');
         setLoading(true);
@@ -139,6 +156,7 @@ export default function ChatWidget() {
                 body: JSON.stringify({ messages: history }),
             });
             const data = await res.json();
+            if (id !== requestId.current) return; // changed: the chat was reset meanwhile
 
             setMessages([
                 ...next,
@@ -151,12 +169,13 @@ export default function ChatWidget() {
                       },
             ]);
         } catch {
+            if (id !== requestId.current) return; // changed
             setMessages([
                 ...next,
                 { role: 'assistant', text: 'Request failed. Try again.', isError: true },
             ]);
         } finally {
-            setLoading(false);
+            if (id === requestId.current) setLoading(false); // changed
         }
     };
 
