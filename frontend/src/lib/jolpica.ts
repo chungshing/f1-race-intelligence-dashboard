@@ -22,11 +22,34 @@ export interface JolpicaRace {
     Results?: { grid: string; Driver: JolpicaDriver; Constructor: { name: string } }[];
 }
 
+export interface JolpicaDriverStanding {
+    position: string;
+    points: string;
+    wins: string;
+    Driver: JolpicaDriver;
+    Constructors?: { name: string }[];
+}
+
+export interface JolpicaConstructorStanding {
+    position: string;
+    points: string;
+    wins: string;
+    Constructor: { name: string };
+}
+
+export interface JolpicaStandingsList {
+    season: string;
+    round: string;
+    DriverStandings?: JolpicaDriverStanding[];
+    ConstructorStandings?: JolpicaConstructorStanding[];
+}
+
 export interface JolpicaResponse {
     MRData: {
         total?: string;
         DriverTable?: { Drivers: JolpicaDriver[] };
         RaceTable?: { Races: JolpicaRace[] };
+        StandingsTable?: { StandingsLists: JolpicaStandingsList[] };
     };
 }
 
