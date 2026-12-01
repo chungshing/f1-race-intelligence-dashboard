@@ -12,8 +12,6 @@ export interface SeasonChampion {
     /** True while the season is still running, so the leader is not yet the champion */
     provisional: boolean;
     driver: { name: string; team: string; points: number; wins: number };
-    /** The constructors' championship started in 1958 */
-    team: { name: string; points: number } | null;
 }
 
 export interface SeasonStandings {
@@ -25,32 +23,36 @@ export interface SeasonStandings {
 
 const fullName = (d: { givenName: string; familyName: string }) => `${d.givenName} ${d.familyName}`;
 
-/** The champion of every season, newest first. */
-export async function fetchSeasonChampions(): Promise<HistoryResult<SeasonChampion[]>> {
-    // Sequential on purpose: Jolpica allows only a few requests per second.
-    const drivers = await jolpica('/driverStandings/1.json?limit=100');
-    if (!drivers) return fail(502, 'Season history unavailable');
-    const teams = await jolpica('/constructorStandings/1.json?limit=100');
-
-    const teamBySeason = new Map<number, { name: string; points: number }>();
-    for (const list of teams?.MRData.StandingsTable?.StandingsLists ?? []) {
-        const top = list.ConstructorStandings?.[0];
-        if (top) {
-            teamBySeason.set(Number(list.season), {
-                name: top.Constructor.name,
-                points: Number(top.points),
-            });
-        }
+/**
+ * The champion of each season in one decade, newest first.
+ * Jolpica only answers per season, so this makes one request per year (cached for a day).
+ */
+export async function fetchDecadeChampions(
+    decade: number
+): Promise<HistoryResult<SeasonChampion[]>> {
+    const latest = new Date().getFullYear();
+    if (
+        !Number.isInteger(decade) ||
+        decade % 10 !== 0 ||
+        decade < FIRST_SEASON ||
+        decade > latest
+    ) {
+        return fail(400, 'decade must be a multiple of 10 between 1950 and now');
     }
 
-    const champions: SeasonChampion[] = [];
-    for (const list of drivers.MRData.StandingsTable?.StandingsLists ?? []) {
-        const top = list.DriverStandings?.[0];
-        if (!top) continue;
+    const first = Math.max(decade, FIRST_SEASON);
+    const last = Math.min(decade + 9, latest);
 
-        const season = Number(list.season);
+    const champions: SeasonChampion[] = [];
+    // Sequential on purpose: Jolpica allows only a few requests per second.
+    for (let year = last; year >= first; year--) {
+        const response = await jolpica(`/${year}/driverStandings.json?limit=1`);
+        const list = response?.MRData.StandingsTable?.StandingsLists[0];
+        const top = list?.DriverStandings?.[0];
+        if (!list || !top) continue;
+
         champions.push({
-            season,
+            season: year,
             round: Number(list.round),
             provisional: false,
             driver: {
@@ -59,16 +61,15 @@ export async function fetchSeasonChampions(): Promise<HistoryResult<SeasonChampi
                 points: Number(top.points),
                 wins: Number(top.wins),
             },
-            team: teamBySeason.get(season) ?? null,
         });
     }
 
-    champions.sort((a, b) => b.season - a.season);
+    if (champions.length === 0) return fail(502, 'Season history unavailable');
 
-    // Only the newest season can still be running. It is final once every round has been raced.
+    // Only the current season can still be running. It is final once every round has been raced.
     const newest = champions[0];
-    if (newest) {
-        const rounds = await jolpicaTotal(`/${newest.season}.json?limit=1`);
+    if (newest.season === latest) {
+        const rounds = await jolpicaTotal(`/${latest}.json?limit=1`);
         newest.provisional = rounds === null || newest.round < rounds;
     }
 
