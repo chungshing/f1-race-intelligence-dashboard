@@ -12,7 +12,7 @@ export default function MobileNav() {
             aria-label='Main'
             className='md:hidden fixed bottom-0 inset-x-0 z-50 border-t border-zinc-900/80 bg-zinc-950/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]'
         >
-            <div className='grid grid-cols-4'>
+            <div className='grid grid-cols-5'>
                 {navItems.map((item) => {
                     const isActive = isNavActive(pathname, item.href);
                     const Icon = item.icon;
