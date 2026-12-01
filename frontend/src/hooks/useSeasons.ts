@@ -2,11 +2,11 @@ import { STALE } from '@/lib/cacheTimes';
 import type { SeasonChampion, SeasonStandings } from '@/lib/seasons';
 import { useQuery } from '@tanstack/react-query';
 
-export function useSeasonChampions() {
+export function useSeasonChampions(decade: number) {
     return useQuery({
-        queryKey: ['seasonChampions'],
+        queryKey: ['seasonChampions', decade],
         queryFn: async (): Promise<SeasonChampion[]> => {
-            const res = await fetch('/api/history/seasons');
+            const res = await fetch(`/api/history/seasons?decade=${decade}`);
             if (!res.ok) throw new Error('Season history unavailable');
             return res.json();
         },
