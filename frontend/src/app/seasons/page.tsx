@@ -98,7 +98,7 @@ function SeasonRow({
             <button
                 onClick={onToggle}
                 aria-expanded={isOpen}
-                className='grid w-full grid-cols-[3.5rem_1fr_auto] items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-900/40 sm:grid-cols-[4rem_1.3fr_1fr_auto]'
+                className='grid w-full grid-cols-[3.5rem_1fr_auto] items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-900/40'
             >
                 <span className='font-mono text-sm font-bold text-zinc-300'>{champion.season}</span>
 
@@ -122,20 +122,12 @@ function SeasonRow({
                     </span>
                 </span>
 
-                <span className='hidden min-w-0 text-xs text-zinc-400 sm:block'>
-                    {champion.team ? (
-                        <span className='flex items-center gap-1.5 truncate'>
-                            <TeamDot team={champion.team.name} />
-                            {champion.team.name}
-                        </span>
-                    ) : (
-                        <span className='text-zinc-600'>No constructors’ title</span>
-                    )}
-                </span>
-
                 <span className='flex items-center gap-2'>
-                    <span className='font-mono text-xs text-zinc-400'>
+                    <span className='text-right font-mono text-xs text-zinc-400'>
                         {champion.driver.points} pts
+                        <span className='block text-[10px] text-zinc-600'>
+                            {champion.driver.wins} {champion.driver.wins === 1 ? 'win' : 'wins'}
+                        </span>
                     </span>
                     <ChevronDown
                         className={`h-4 w-4 text-zinc-500 transition-transform ${isOpen ? 'rotate-180' : ''}`}
@@ -150,22 +142,20 @@ function SeasonRow({
 
 export default function SeasonsPage() {
     usePageTitle('Seasons');
-    const { data, isPending, isError } = useSeasonChampions();
-    const [decade, setDecade] = useState<number | null>(null);
-    const [openSeason, setOpenSeason] = useState<number | null>(null);
 
+    const currentDecade = Math.floor(new Date().getFullYear() / 10) * 10;
     const decades = useMemo(
-        () => [...new Set((data ?? []).map((c) => Math.floor(c.season / 10) * 10))],
-        [data]
+        () =>
+            Array.from(
+                { length: (currentDecade - 1950) / 10 + 1 },
+                (_, i) => currentDecade - i * 10
+            ),
+        [currentDecade]
     );
 
-    const visible = useMemo(
-        () =>
-            (data ?? []).filter(
-                (c) => decade === null || Math.floor(c.season / 10) * 10 === decade
-            ),
-        [data, decade]
-    );
+    const [decade, setDecade] = useState(currentDecade);
+    const [openSeason, setOpenSeason] = useState<number | null>(null);
+    const { data, isPending, isError } = useSeasonChampions(decade);
 
     return (
         <AppLayout>
@@ -179,8 +169,33 @@ export default function SeasonsPage() {
                     </p>
                 </div>
 
+                <div className='flex flex-wrap gap-1.5'>
+                    {decades.map((d) => (
+                        <button
+                            key={d}
+                            onClick={() => {
+                                setDecade(d);
+                                setOpenSeason(null);
+                            }}
+                            aria-pressed={decade === d}
+                            className={`min-h-9 rounded-lg border px-3 text-xs font-bold transition-colors ${
+                                decade === d
+                                    ? 'border-zinc-700 bg-zinc-800 text-zinc-100'
+                                    : 'border-zinc-800 text-zinc-400 hover:bg-zinc-900/50 hover:text-zinc-200'
+                            }`}
+                        >
+                            {d}s
+                        </button>
+                    ))}
+                </div>
+
                 {isPending && (
-                    <div className='h-96 animate-pulse rounded-xl border border-zinc-800/50 bg-zinc-900/40' />
+                    <div className='space-y-2'>
+                        <div className='h-72 animate-pulse rounded-xl border border-zinc-800/50 bg-zinc-900/40' />
+                        <p className='text-center text-xs text-zinc-500'>
+                            Loading the {decade}s. The first visit takes a few seconds.
+                        </p>
+                    </div>
                 )}
 
                 {isError && (
@@ -190,45 +205,20 @@ export default function SeasonsPage() {
                 )}
 
                 {data && (
-                    <>
-                        <div className='flex flex-wrap gap-1.5'>
-                            {[null, ...decades].map((d) => (
-                                <button
-                                    key={d ?? 'all'}
-                                    onClick={() => setDecade(d)}
-                                    aria-pressed={decade === d}
-                                    className={`min-h-9 rounded-lg border px-3 text-xs font-bold transition-colors ${
-                                        decade === d
-                                            ? 'border-zinc-700 bg-zinc-800 text-zinc-100'
-                                            : 'border-zinc-800 text-zinc-400 hover:bg-zinc-900/50 hover:text-zinc-200'
-                                    }`}
-                                >
-                                    {d === null ? 'All' : `${d}s`}
-                                </button>
-                            ))}
-                        </div>
-
-                        <div className={TABLE_CONTAINER_CLASS}>
-                            <div className='hidden grid-cols-[4rem_1.3fr_1fr_auto] gap-3 border-b border-zinc-900 bg-zinc-900/20 px-4 py-2.5 text-[10px] font-bold uppercase tracking-widest text-zinc-500 sm:grid'>
-                                <span>Year</span>
-                                <span>Drivers’ champion</span>
-                                <span>Constructors’ champion</span>
-                                <span className='w-20 text-right'>Points</span>
-                            </div>
-                            {visible.map((champion) => (
-                                <SeasonRow
-                                    key={champion.season}
-                                    champion={champion}
-                                    isOpen={openSeason === champion.season}
-                                    onToggle={() =>
-                                        setOpenSeason((s) =>
-                                            s === champion.season ? null : champion.season
-                                        )
-                                    }
-                                />
-                            ))}
-                        </div>
-                    </>
+                    <div className={TABLE_CONTAINER_CLASS}>
+                        {data.map((champion) => (
+                            <SeasonRow
+                                key={champion.season}
+                                champion={champion}
+                                isOpen={openSeason === champion.season}
+                                onToggle={() =>
+                                    setOpenSeason((s) =>
+                                        s === champion.season ? null : champion.season
+                                    )
+                                }
+                            />
+                        ))}
+                    </div>
                 )}
             </div>
         </AppLayout>
