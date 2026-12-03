@@ -8,6 +8,7 @@ import { PositionByLapChart } from '@/components/chart/PositionByLapChart';
 import { RaceControlPanel } from '@/components/chart/RaceControlPanel';
 import { RaceReplay } from '@/components/chart/RaceReplay';
 import { TyreDegradationCard } from '@/components/chart/TyreDegradationCard';
+import { UndercutCard } from '@/components/chart/UndercutCard';
 import { WeatherPanel } from '@/components/chart/WeatherPanel';
 import { AskAnalystButton } from '@/components/chat/AskAnalystButton';
 import { PastWinnersCard } from '@/components/dashboard/PastWinnersCard';
@@ -325,22 +326,35 @@ export default function RacePage({ params }: { params: Promise<{ meetingkey: str
                             <RaceControlPanel raceControl={activeRace.raceControl} />
                         )}
                         {activeTab === 'strategy' && (
-                            <div className='grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-6 items-stretch'>
-                                <div className='flex flex-col *:flex-1'>
-                                    <RaceStrategyTable
-                                        pitStops={activeRace.pitStops}
+                            <div className='space-y-6'>
+                                <div className='grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-6 items-stretch'>
+                                    <div className='flex flex-col *:flex-1'>
+                                        <RaceStrategyTable
+                                            pitStops={activeRace.pitStops}
+                                            stints={activeRace.stints}
+                                            lookup={driverLookup}
+                                            results={activeRace.classification}
+                                            raceControl={activeRace.raceControl}
+                                        />
+                                    </div>
+                                    <div className='flex flex-col *:flex-1'>
+                                        <PitStopLeaderboard
+                                            pitStops={activeRace.pitStops}
+                                            lookup={driverLookup}
+                                        />
+                                    </div>
+                                </div>
+                                {isGridSession && (
+                                    <UndercutCard
+                                        sessionKey={activeRace.sessionKey}
+                                        driversList={activeRace.classification}
+                                        grid={activeGridPair?.grid ?? []}
                                         stints={activeRace.stints}
-                                        lookup={driverLookup}
-                                        results={activeRace.classification}
-                                        raceControl={activeRace.raceControl}
-                                    />
-                                </div>
-                                <div className='flex flex-col *:flex-1'>
-                                    <PitStopLeaderboard
                                         pitStops={activeRace.pitStops}
+                                        raceControl={activeRace.raceControl}
                                         lookup={driverLookup}
                                     />
-                                </div>
+                                )}
                             </div>
                         )}
                         {activeTab === 'pace' && (
