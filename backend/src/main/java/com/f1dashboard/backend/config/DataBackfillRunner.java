@@ -6,7 +6,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import com.f1dashboard.backend.dto.OpenF1SessionDto;
 import com.f1dashboard.backend.model.RaceResult;
@@ -23,16 +23,16 @@ import lombok.extern.slf4j.Slf4j;
 public class DataBackfillRunner implements CommandLineRunner {
 
     private final OpenF1Service openF1Service;
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final RaceResultRepository raceResultRepository;
     private final RaceWeekendRepository raceWeekendRepository;
 
     public DataBackfillRunner(OpenF1Service openF1Service,
-            RestTemplate restTemplate,
+            RestClient restClient,
             RaceResultRepository raceResultRepository,
             RaceWeekendRepository raceWeekendRepository) {
         this.openF1Service = openF1Service;
-        this.restTemplate = restTemplate;
+        this.restClient = restClient;
         this.raceResultRepository = raceResultRepository;
         this.raceWeekendRepository = raceWeekendRepository;
     }
@@ -53,7 +53,10 @@ public class DataBackfillRunner implements CommandLineRunner {
 
             // 2. Fetch historical session data
             String url = "https://api.openf1.org/v1/sessions?year=2026";
-            OpenF1SessionDto[] sessions = restTemplate.getForObject(url, OpenF1SessionDto[].class);
+            OpenF1SessionDto[] sessions = restClient.get()
+                    .uri(url)
+                    .retrieve()
+                    .body(OpenF1SessionDto[].class);
 
             // if (sessions == null || sessions.length == 0) {
             // log.warn("No historical sessions found for 2026.");
