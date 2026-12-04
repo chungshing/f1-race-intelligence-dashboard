@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.f1dashboard.backend.model.DriverStanding;
-import com.f1dashboard.backend.model.RaceResult;
 import com.f1dashboard.backend.model.TeamStanding;
 import com.f1dashboard.backend.repository.DriverStandingRepository;
 import com.f1dashboard.backend.repository.LapRepository;
@@ -47,14 +46,18 @@ public class F1DataWriter {
     @Transactional
     public void writeDriverStandings(List<DriverStanding> drivers) {
         driverRepo.saveAll(drivers);
-        List<Integer> currentNumbers = drivers.stream().map(DriverStanding::getDriverNumber).toList();
+        List<Integer> currentNumbers = drivers.stream()
+                .map(driver -> driver.getDriverNumber())
+                .toList();
         driverRepo.deleteAllByDriverNumberNotIn(currentNumbers);
     }
 
     @Transactional
     public void writeTeamStandings(List<TeamStanding> teams) {
         teamRepo.saveAll(teams);
-        List<String> currentNames = teams.stream().map(TeamStanding::getTeamName).toList();
+        List<String> currentNames = teams.stream()
+                .map(team -> team.getTeamName())
+                .toList();
         teamRepo.deleteAllByTeamNameNotIn(currentNames);
     }
 
@@ -62,7 +65,10 @@ public class F1DataWriter {
     public void evictStaleLaps(List<Integer> currentSessionKeys) {
         Map<Integer, String> sessionNames = raceResultRepo.findAll().stream()
                 .filter(r -> r.getSessionKey() != null && r.getSessionName() != null)
-                .collect(Collectors.toMap(RaceResult::getSessionKey, RaceResult::getSessionName, (a, b) -> a));
+                .collect(Collectors.toMap(
+                        result -> result.getSessionKey(),
+                        result -> result.getSessionName(),
+                        (a, b) -> a));
 
         List<Integer> retainedHistoricalSessions = lapRepo.findSessionKeysWithEarliestDate().stream()
                 .map(row -> Map.entry((Integer) row[0], (OffsetDateTime) row[1]))
@@ -73,7 +79,7 @@ public class F1DataWriter {
                 })
                 .sorted(Map.Entry.<Integer, OffsetDateTime>comparingByValue().reversed())
                 .limit(lapRetentionSessionCount)
-                .map(Map.Entry::getKey)
+                .map(entry -> entry.getKey())
                 .toList();
 
         Set<Integer> retainedKeys = new HashSet<>(currentSessionKeys);
