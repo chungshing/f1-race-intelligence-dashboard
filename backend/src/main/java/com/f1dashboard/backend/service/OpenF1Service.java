@@ -62,8 +62,7 @@ public class OpenF1Service {
     private final TeamStandingRepository teamRepo;
     private final LapRepository lapRepository;
 
-    public OpenF1Service(
-            RestClient restClient,
+    public OpenF1Service(RestClient restClient,
             RaceWeekendRepository raceWeekendRepository,
             RaceResultRepository raceResultRepository,
             DriverStandingRepository driverRepo,
@@ -75,6 +74,13 @@ public class OpenF1Service {
         this.driverRepo = driverRepo;
         this.teamRepo = teamRepo;
         this.lapRepository = lapRepository;
+    }
+
+    private <T> T get(String url, Class<T> responseType) {
+        return restClient.get()
+                .uri(url)
+                .retrieve()
+                .body(responseType);
     }
 
     private void delayBetweenRequests() {
@@ -120,11 +126,11 @@ public class OpenF1Service {
                     String driversUrl = openF1BaseUrl + "/drivers?session_key=latest";
 
                     delayBetweenRequests();
-                    OpenF1ChampionshipDto[] standings = restTemplate.getForObject(championshipUrl,
+                    OpenF1ChampionshipDto[] standings = get(championshipUrl,
                             OpenF1ChampionshipDto[].class);
 
                     delayBetweenRequests();
-                    OpenF1DriverDto[] drivers = restTemplate.getForObject(driversUrl, OpenF1DriverDto[].class);
+                    OpenF1DriverDto[] drivers = get(driversUrl, OpenF1DriverDto[].class);
 
                     if (standings == null || standings.length == 0)
                         return List.of();
@@ -167,7 +173,7 @@ public class OpenF1Service {
                 () -> {
                     String url = openF1BaseUrl + "/championship_teams?session_key=latest";
                     delayBetweenRequests();
-                    OpenF1TeamChampionshipDto[] teams = restTemplate.getForObject(url,
+                    OpenF1TeamChampionshipDto[] teams = get(url,
                             OpenF1TeamChampionshipDto[].class);
 
                     if (teams == null || teams.length == 0)
@@ -175,7 +181,7 @@ public class OpenF1Service {
 
                     String driversUrl = openF1BaseUrl + "/drivers?session_key=latest";
                     delayBetweenRequests();
-                    OpenF1DriverDto[] drivers = restTemplate.getForObject(driversUrl, OpenF1DriverDto[].class);
+                    OpenF1DriverDto[] drivers = get(driversUrl, OpenF1DriverDto[].class);
 
                     Map<String, String> teamColorMap = drivers == null ? Map.of()
                             : Arrays.stream(drivers)
@@ -206,7 +212,7 @@ public class OpenF1Service {
     public List<OpenF1DriverDto> fetchDriversForSession(int sessionKey) {
         try {
             delayBetweenRequests();
-            OpenF1DriverDto[] drivers = restTemplate.getForObject(
+            OpenF1DriverDto[] drivers = get(
                     openF1BaseUrl + "/drivers?session_key=" + sessionKey, OpenF1DriverDto[].class);
             return drivers == null ? List.of() : Arrays.asList(drivers);
         } catch (Exception e) {
@@ -220,7 +226,7 @@ public class OpenF1Service {
             // 1. Fetch OpenF1 Sessions
             String sessionUrl = openF1BaseUrl + "/sessions?year=" + year;
             delayBetweenRequests();
-            OpenF1SessionDto[] sessions = restTemplate.getForObject(sessionUrl, OpenF1SessionDto[].class);
+            OpenF1SessionDto[] sessions = get(sessionUrl, OpenF1SessionDto[].class);
 
             if (sessions == null || sessions.length == 0)
                 return List.of();
@@ -228,7 +234,7 @@ public class OpenF1Service {
             // 2. Fetch OpenF1 Meetings to extract visual images
             String meetingUrl = openF1BaseUrl + "/meetings?year=" + year;
             delayBetweenRequests();
-            OpenF1MeetingDto[] meetings = restTemplate.getForObject(meetingUrl, OpenF1MeetingDto[].class);
+            OpenF1MeetingDto[] meetings = get(meetingUrl, OpenF1MeetingDto[].class);
 
             // Map meetings by meeting_key for O(1) instant lookup
             Map<Integer, OpenF1MeetingDto> meetingMap = (meetings == null) ? Map.of()
@@ -286,7 +292,7 @@ public class OpenF1Service {
 
             delayBetweenRequests();
             String url = openF1BaseUrl + "/sessions?session_key=" + targetsKey;
-            OpenF1SessionDto[] sessions = restTemplate.getForObject(url, OpenF1SessionDto[].class);
+            OpenF1SessionDto[] sessions = get(url, OpenF1SessionDto[].class);
 
             if (sessions == null || sessions.length == 0)
                 return List.of();
@@ -303,7 +309,7 @@ public class OpenF1Service {
 
             // 1. Fetch Classifications (always)
             delayBetweenRequests();
-            OpenF1SessionResultDto[] res = restTemplate.getForObject(
+            OpenF1SessionResultDto[] res = get(
                     openF1BaseUrl + "/session_result?session_key=" + activeKey,
                     OpenF1SessionResultDto[].class);
 
@@ -322,7 +328,7 @@ public class OpenF1Service {
                 try {
                     delayBetweenRequests();
                     String pitUrl = openF1BaseUrl + "/pit?session_key=" + activeKey;
-                    PitStop[] fetchedPits = restTemplate.getForObject(pitUrl, PitStop[].class);
+                    PitStop[] fetchedPits = get(pitUrl, PitStop[].class);
                     if (fetchedPits != null) {
                         pitStopsList = Arrays.asList(fetchedPits);
                     }
@@ -337,7 +343,7 @@ public class OpenF1Service {
                 try {
                     delayBetweenRequests();
                     String stintUrl = openF1BaseUrl + "/stints?session_key=" + activeKey;
-                    Stint[] fetchedStints = restTemplate.getForObject(stintUrl, Stint[].class);
+                    Stint[] fetchedStints = get(stintUrl, Stint[].class);
                     if (fetchedStints != null) {
                         stintsList = Arrays.asList(fetchedStints);
                     }
@@ -351,7 +357,7 @@ public class OpenF1Service {
             try {
                 delayBetweenRequests();
                 String weatherUrl = openF1BaseUrl + "/weather?session_key=" + activeKey;
-                OpenF1WeatherDto[] fetchedWeather = restTemplate.getForObject(weatherUrl, OpenF1WeatherDto[].class);
+                OpenF1WeatherDto[] fetchedWeather = get(weatherUrl, OpenF1WeatherDto[].class);
                 if (fetchedWeather != null) {
                     weatherList = Arrays.stream(fetchedWeather)
                             .map(w -> new WeatherSnapshot(
@@ -374,7 +380,7 @@ public class OpenF1Service {
             try {
                 delayBetweenRequests();
                 String raceControlUrl = openF1BaseUrl + "/race_control?session_key=" + activeKey;
-                OpenF1RaceControlDto[] fetchedEvents = restTemplate.getForObject(raceControlUrl,
+                OpenF1RaceControlDto[] fetchedEvents = get(raceControlUrl,
                         OpenF1RaceControlDto[].class);
                 if (fetchedEvents != null) {
                     raceControlList = Arrays.stream(fetchedEvents)
@@ -400,7 +406,7 @@ public class OpenF1Service {
             if (isQualifying) {
                 try {
                     delayBetweenRequests();
-                    OpenF1StartingGridDto[] fetchedGrid = restTemplate.getForObject(
+                    OpenF1StartingGridDto[] fetchedGrid = get(
                             openF1BaseUrl + "/starting_grid?session_key=" + activeKey,
                             OpenF1StartingGridDto[].class);
                     if (fetchedGrid != null) {
@@ -450,7 +456,7 @@ public class OpenF1Service {
             String sessionsUrl = openF1BaseUrl + "/sessions?meeting_key=" + meetingKey;
 
             delayBetweenRequests();
-            OpenF1SessionDto[] weekendSessions = restTemplate.getForObject(sessionsUrl, OpenF1SessionDto[].class);
+            OpenF1SessionDto[] weekendSessions = get(sessionsUrl, OpenF1SessionDto[].class);
 
             if (weekendSessions == null || weekendSessions.length == 0)
                 return List.of();
@@ -576,7 +582,7 @@ public class OpenF1Service {
             log.info("Ingesting session telemetry payload from OpenF1: {}", url);
 
             delayBetweenRequests();
-            OpenF1LapDto[] rawLaps = restTemplate.getForObject(url, OpenF1LapDto[].class);
+            OpenF1LapDto[] rawLaps = get(url, OpenF1LapDto[].class);
 
             if (rawLaps == null || rawLaps.length == 0) {
                 log.warn("Payload empty for session key: {}", sessionKey);
@@ -702,7 +708,7 @@ public class OpenF1Service {
         try {
             String url = openF1BaseUrl + "/sessions?meeting_key=latest";
             delayBetweenRequests();
-            OpenF1SessionDto[] sessions = restTemplate.getForObject(url, OpenF1SessionDto[].class);
+            OpenF1SessionDto[] sessions = get(url, OpenF1SessionDto[].class);
 
             if (sessions == null || sessions.length == 0)
                 return null;
