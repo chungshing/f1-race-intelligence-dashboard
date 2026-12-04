@@ -108,7 +108,7 @@ public class OpenF1Service {
         if (!liveWeekends.isEmpty()) {
             raceWeekendRepository.saveAll(liveWeekends);
             List<Integer> currentMeetingKeys = liveWeekends.stream()
-                    .map(RaceWeekend::getMeetingKey)
+                    .map(weekend -> weekend.getMeetingKey())
                     .toList();
             raceWeekendRepository.deleteAllByMeetingKeyNotIn(currentMeetingKeys);
             return liveWeekends;
@@ -141,7 +141,8 @@ public class OpenF1Service {
                         return mapWithoutEnrichment(standings);
 
                     Map<Integer, OpenF1DriverDto> driverMap = Arrays.stream(drivers)
-                            .collect(Collectors.toMap(OpenF1DriverDto::getDriverNumber, d -> d, (a, b) -> a));
+                            .filter(Objects::nonNull)
+                            .collect(Collectors.toMap(d -> d.getDriverNumber(), d -> d, (a, b) -> a));
 
                     return Arrays.stream(standings)
                             .map(s -> {
@@ -159,11 +160,11 @@ public class OpenF1Service {
                                         d != null ? d.getTeamColour() : "#999999",
                                         d != null ? d.getHeadshotUrl() : null);
                             })
-                            .sorted(Comparator.comparingInt(DriverStanding::getPosition))
+                            .sorted(Comparator.comparingInt((DriverStanding standing) -> standing.getPosition()))
                             .toList();
                 },
                 () -> driverRepo.findAll().stream()
-                        .sorted(Comparator.comparingInt(DriverStanding::getPosition))
+                        .sorted(Comparator.comparingInt((DriverStanding standing) -> standing.getPosition()))
                         .toList());
     }
 
@@ -185,9 +186,10 @@ public class OpenF1Service {
 
                     Map<String, String> teamColorMap = drivers == null ? Map.of()
                             : Arrays.stream(drivers)
+                                    .filter(Objects::nonNull)
                                     .filter(d -> d.getTeamName() != null && d.getTeamColour() != null)
                                     .collect(Collectors.toMap(
-                                            OpenF1DriverDto::getTeamName,
+                                            d -> d.getTeamName(),
                                             d -> d.getTeamColour().replaceFirst("^#", ""),
                                             (a, b) -> a));
 
@@ -201,11 +203,11 @@ public class OpenF1Service {
                                     t.getPointsStart() != null ? t.getPointsStart() : t.getPointsCurrent(),
                                     t.getPointsEarned(),
                                     teamColorMap.getOrDefault(t.getTeamName(), "999999")))
-                            .sorted(Comparator.comparingInt(TeamStanding::getPosition))
+                            .sorted(Comparator.comparingInt((TeamStanding standing) -> standing.getPosition()))
                             .toList();
                 },
                 () -> teamRepo.findAll().stream()
-                        .sorted(Comparator.comparingInt(TeamStanding::getPosition))
+                        .sorted(Comparator.comparingInt((TeamStanding standing) -> standing.getPosition()))
                         .toList());
     }
 
@@ -239,11 +241,13 @@ public class OpenF1Service {
             // Map meetings by meeting_key for O(1) instant lookup
             Map<Integer, OpenF1MeetingDto> meetingMap = (meetings == null) ? Map.of()
                     : Arrays.stream(meetings)
-                            .collect(Collectors.toMap(OpenF1MeetingDto::getMeeting_key, m -> m, (m1, m2) -> m1));
+                            .filter(Objects::nonNull)
+                            .collect(Collectors.toMap(m -> m.getMeeting_key(), m -> m, (m1, m2) -> m1));
 
             // 3. Group sessions by meeting key exactly as you did before
             Map<Integer, List<OpenF1SessionDto>> grouped = Arrays.stream(sessions)
-                    .collect(Collectors.groupingBy(OpenF1SessionDto::getMeeting_key));
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.groupingBy(session -> session.getMeeting_key()));
 
             return grouped.entrySet().stream()
                     .map(entry -> {
@@ -259,8 +263,8 @@ public class OpenF1Service {
                         List<RaceSession> mappedSessions = list.stream()
                                 .map(s -> new RaceSession(s.getSession_name(), s.getSession_type(), s.getDate_start(),
                                         s.getDate_end()))
-                                .sorted(Comparator.comparing(RaceSession::getDateStart,
-                                        Comparator.nullsLast(String::compareTo)))
+                                .sorted(Comparator.comparing((RaceSession session) -> session.getDateStart(),
+                                        Comparator.nullsLast((left, right) -> left.compareTo(right))))
                                 .toList();
 
                         // Map down into our unified entity row
@@ -275,9 +279,9 @@ public class OpenF1Service {
                                 mappedSessions);
                     })
                     .sorted(Comparator.comparing(w -> w.getSessions().stream()
-                            .map(RaceSession::getDateStart)
+                            .map(session -> session.getDateStart())
                             .filter(Objects::nonNull)
-                            .min(String::compareTo)
+                            .min((left, right) -> left.compareTo(right))
                             .orElse("9999-12-31")))
                     .toList();
         } catch (Exception e) {
@@ -299,7 +303,7 @@ public class OpenF1Service {
 
             OpenF1SessionDto activeSession = Arrays.stream(sessions)
                     .filter(s -> s.getDate_start() != null)
-                    .max(Comparator.comparing(OpenF1SessionDto::getDate_start))
+                    .max(Comparator.comparing(session -> session.getDate_start()))
                     .orElse(sessions[0]);
 
             Integer activeKey = activeSession.getSession_key();
@@ -317,9 +321,11 @@ public class OpenF1Service {
                 return List.of();
 
             List<DriverResult> driverResults = Arrays.stream(res)
+                    .filter(Objects::nonNull)
                     .map(this::mapDriverResult)
                     .filter(Objects::nonNull)
-                    .sorted(Comparator.comparing(DriverResult::getPosition, Comparator.nullsLast(Integer::compareTo)))
+                    .sorted(Comparator.comparing((DriverResult result) -> result.getPosition(),
+                            Comparator.nullsLast((left, right) -> left.compareTo(right))))
                     .collect(Collectors.toList());
 
             // 2. Fetch Pit Stops (non-practice only)
@@ -414,8 +420,8 @@ public class OpenF1Service {
                                 .filter(Objects::nonNull)
                                 .map(g -> new StartingGridEntry(g.getPosition(), g.getDriver_number(),
                                         g.getLap_duration()))
-                                .sorted(Comparator.comparing(StartingGridEntry::getPosition,
-                                        Comparator.nullsLast(Integer::compareTo)))
+                                .sorted(Comparator.comparing((StartingGridEntry entry) -> entry.getPosition(),
+                                        Comparator.nullsLast((left, right) -> left.compareTo(right))))
                                 .toList();
                     }
                 } catch (Exception e) {
@@ -465,12 +471,13 @@ public class OpenF1Service {
             Instant now = Instant.now();
 
             List<OpenF1SessionDto> completedSessions = Arrays.stream(weekendSessions)
+                    .filter(Objects::nonNull)
                     .filter(s -> s.getDate_start() != null && s.getSession_key() != null)
                     .filter(s -> {
                         Instant sessionStart = OffsetDateTime.parse(s.getDate_start()).toInstant();
                         return sessionStart.isBefore(now);
                     })
-                    .sorted(Comparator.comparing(OpenF1SessionDto::getDate_start))
+                    .sorted(Comparator.comparing(session -> session.getDate_start()))
                     .toList();
 
             for (OpenF1SessionDto session : completedSessions) {
@@ -491,8 +498,9 @@ public class OpenF1Service {
             // Deduplicate by session_key before returning
             return allWeekendResults.stream()
                     .filter(Objects::nonNull)
+                    .filter(result -> result.getSessionKey() != null)
                     .collect(Collectors.toMap(
-                            RaceResult::getSessionKey,
+                            result -> result.getSessionKey(),
                             r -> r,
                             (existing, replacement) -> existing))
                     .values()
@@ -532,8 +540,16 @@ public class OpenF1Service {
         }
 
         // 3. Check for structural updates OR content changes
-        Set<Integer> localKeys = localRecords.stream().map(RaceResult::getSessionKey).collect(Collectors.toSet());
-        Set<Integer> liveKeys = liveResults.stream().map(RaceResult::getSessionKey).collect(Collectors.toSet());
+        Set<Integer> localKeys = localRecords.stream()
+                .filter(Objects::nonNull)
+                .map(result -> result.getSessionKey())
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Set<Integer> liveKeys = liveResults.stream()
+                .filter(Objects::nonNull)
+                .map(result -> result.getSessionKey())
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
         boolean cacheNeedsRefresh = forceRefresh || !localKeys.equals(liveKeys) ||
                 localRecords.stream()
                         .filter(r -> r.getSessionName() != null
@@ -675,7 +691,7 @@ public class OpenF1Service {
             formattedDuration = list.stream()
                     .filter(Objects::nonNull)
                     .reduce((a, b) -> b)
-                    .map(Object::toString)
+                    .map(value -> value.toString())
                     .orElse("—");
         } else if (rawDuration != null) {
             formattedDuration = rawDuration.toString();
