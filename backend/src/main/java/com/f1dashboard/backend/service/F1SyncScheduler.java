@@ -58,26 +58,34 @@ public class F1SyncScheduler {
 
     /**
      * Learns names/teams for drivers missing from the latest session (substitutes),
-     * using the
-     * driver list of a past Race session they took part in. Only calls the API when
-     * an unknown
-     * driver number shows up in a stored race classification.
+     * using the driver list of a past Race session they took part in. Only calls
+     * the API
+     * when an unknown driver number shows up in a stored race classification.
      */
     public void syncDriverIdentities() {
         try {
             List<RaceResult> races = raceResultRepo.findAll().stream()
-                    .filter(r -> r.getSessionKey() != null && "Race".equalsIgnoreCase(r.getSessionName()))
-                    .sorted(Comparator.comparing(RaceResult::getSessionKey).reversed())
+                    .filter(r -> r != null
+                            && r.getSessionKey() != null
+                            && "Race".equalsIgnoreCase(r.getSessionName()))
+                    .sorted(Comparator.comparing((RaceResult r) -> r.getSessionKey()).reversed())
                     .toList();
 
             Set<Integer> known = identityRepo.findAll().stream()
-                    .map(DriverIdentity::getDriverNumber)
+                    .filter(identity -> identity != null)
+                    .map(identity -> identity.getDriverNumber())
                     .collect(Collectors.toSet());
 
             Set<Integer> missing = new HashSet<>();
             for (RaceResult race : races) {
-                for (DriverResult result : race.getClassification()) {
-                    if (result.getDriverNumber() != null && !known.contains(result.getDriverNumber())) {
+                List<DriverResult> classification = race.getClassification();
+                if (classification == null) {
+                    continue;
+                }
+
+                for (DriverResult result : classification) {
+                    if (result != null && result.getDriverNumber() != null
+                            && !known.contains(result.getDriverNumber())) {
                         missing.add(result.getDriverNumber());
                     }
                 }
@@ -88,26 +96,43 @@ public class F1SyncScheduler {
                     break;
                 }
 
-                boolean hasMissing = race.getClassification().stream()
-                        .anyMatch(r -> r.getDriverNumber() != null && missing.contains(r.getDriverNumber()));
+                List<DriverResult> classification = race.getClassification();
+                if (classification == null) {
+                    continue;
+                }
+
+                boolean hasMissing = classification.stream()
+                        .filter(Objects::nonNull)
+                        .anyMatch(result -> result.getDriverNumber() != null
+                                && missing.contains(result.getDriverNumber()));
                 if (!hasMissing) {
                     continue;
                 }
 
+                List<OpenF1DriverDto> sessionDrivers = openF1Service.fetchDriversForSession(race.getSessionKey());
+                if (sessionDrivers == null || sessionDrivers.isEmpty()) {
+                    continue;
+                }
+
                 List<DriverIdentity> found = new ArrayList<>();
-                for (OpenF1DriverDto d : openF1Service.fetchDriversForSession(race.getSessionKey())) {
-                    if (d.getDriverNumber() == null || d.getFullName() == null) {
+                for (OpenF1DriverDto driver : sessionDrivers) {
+                    if (driver == null || driver.getDriverNumber() == null
+                            || driver.getFullName() == null) {
                         continue;
                     }
+
                     found.add(new DriverIdentity(
-                            d.getDriverNumber(),
-                            d.getFullName(),
-                            d.getTeamName() != null ? d.getTeamName() : "Unknown",
-                            d.getTeamColour() != null ? d.getTeamColour() : "#999999",
-                            d.getHeadshotUrl()));
-                    missing.remove(d.getDriverNumber());
+                            driver.getDriverNumber(),
+                            driver.getFullName(),
+                            driver.getTeamName() != null ? driver.getTeamName() : "Unknown",
+                            driver.getTeamColour() != null ? driver.getTeamColour() : "#999999",
+                            driver.getHeadshotUrl()));
+                    missing.remove(driver.getDriverNumber());
                 }
-                identityRepo.saveAll(found);
+
+                if (!found.isEmpty()) {
+                    identityRepo.saveAll(found);
+                }
             }
 
             if (!missing.isEmpty()) {
@@ -139,24 +164,37 @@ public class F1SyncScheduler {
      */
     private void applyIdentities(List<DriverStanding> drivers) {
         Map<Integer, DriverIdentity> known = identityRepo.findAll().stream()
-                .collect(Collectors.toMap(DriverIdentity::getDriverNumber, i -> i, (a, b) -> a));
+                .filter(identity -> identity != null)
+                .collect(Collectors.toMap(
+                        identity -> identity.getDriverNumber(),
+                        identity -> identity,
+                        (first, ignored) -> first));
 
         List<DriverIdentity> fresh = new ArrayList<>();
-        for (DriverStanding d : drivers) {
-            boolean placeholder = d.getDriverName() == null || d.getDriverName().matches(PLACEHOLDER_NAME);
-
-            if (!placeholder) {
-                fresh.add(new DriverIdentity(d.getDriverNumber(), d.getDriverName(), d.getTeamName(),
-                        d.getTeamColor(), d.getHeadshotUrl()));
+        for (DriverStanding driver : drivers) {
+            if (driver == null) {
                 continue;
             }
 
-            DriverIdentity identity = known.get(d.getDriverNumber());
+            boolean placeholder = driver.getDriverName() == null
+                    || driver.getDriverName().matches(PLACEHOLDER_NAME);
+
+            if (!placeholder) {
+                fresh.add(new DriverIdentity(
+                        driver.getDriverNumber(),
+                        driver.getDriverName(),
+                        driver.getTeamName(),
+                        driver.getTeamColor(),
+                        driver.getHeadshotUrl()));
+                continue;
+            }
+
+            DriverIdentity identity = known.get(driver.getDriverNumber());
             if (identity != null) {
-                d.setDriverName(identity.getDriverName());
-                d.setTeamName(identity.getTeamName());
-                d.setTeamColor(identity.getTeamColor());
-                d.setHeadshotUrl(identity.getHeadshotUrl());
+                driver.setDriverName(identity.getDriverName());
+                driver.setTeamName(identity.getTeamName());
+                driver.setTeamColor(identity.getTeamColor());
+                driver.setHeadshotUrl(identity.getHeadshotUrl());
             }
         }
 
@@ -184,12 +222,18 @@ public class F1SyncScheduler {
             int currentYear = Year.now().getValue();
 
             List<RaceWeekend> weekends = openF1Service.getCachedWeekends(currentYear);
+            if (weekends == null) {
+                weekends = List.of();
+            }
             log.info("Calendar validation complete. Total weekends tracked: {}", weekends.size());
 
             List<RaceResult> weekendResults = openF1Service.getCachedWeekendResults(null);
-            log.info("Successfully synchronized {} session classifications.", weekendResults.size());
+            if (weekendResults == null) {
+                weekendResults = List.of();
+            }
 
-            return weekendResults != null ? weekendResults : List.of();
+            log.info("Successfully synchronized {} session classifications.", weekendResults.size());
+            return weekendResults;
         } catch (Exception e) {
             log.error("Calendar/results sync failed.", e);
             return List.of();
@@ -204,16 +248,22 @@ public class F1SyncScheduler {
             }
 
             List<Integer> currentSessionKeys = currentWeekendResults.stream()
-                    .map(RaceResult::getSessionKey)
+                    .filter(Objects::nonNull)
+                    .map(result -> result.getSessionKey())
                     .filter(Objects::nonNull)
                     .toList();
 
             for (RaceResult result : currentWeekendResults) {
+                if (result == null) {
+                    continue;
+                }
+
                 String sessionName = result.getSessionName();
                 if (sessionName != null && !sessionName.toLowerCase().contains("practice")
                         && result.getSessionKey() != null) {
                     List<Lap> lapsSynced = openF1Service.getCachedSessionLaps(result.getSessionKey());
-                    log.info("Synced {} laps for {} (Key: {})", lapsSynced.size(), sessionName,
+                    int lapCount = lapsSynced == null ? 0 : lapsSynced.size();
+                    log.info("Synced {} laps for {} (Key: {})", lapCount, sessionName,
                             result.getSessionKey());
                 }
             }
@@ -228,21 +278,26 @@ public class F1SyncScheduler {
     public void backfillMeeting(int meetingKey) {
         try {
             List<RaceResult> results = openF1Service.getCachedWeekendResults(meetingKey, true);
-
-            if (results.isEmpty()) {
+            if (results == null || results.isEmpty()) {
                 log.warn("No results found for meeting {}", meetingKey);
                 return;
             }
 
             int lapsSyncedCount = 0;
             for (RaceResult result : results) {
+                if (result == null) {
+                    continue;
+                }
+
                 String sessionName = result.getSessionName();
                 if (sessionName != null && !sessionName.toLowerCase().contains("practice")
                         && result.getSessionKey() != null) {
                     List<Lap> laps = openF1Service.getCachedSessionLaps(result.getSessionKey());
-                    lapsSyncedCount += laps.size();
-                    log.info("Backfilled {} laps for {} (Key: {})", laps.size(), sessionName,
-                            result.getSessionKey());
+                    if (laps != null) {
+                        lapsSyncedCount += laps.size();
+                        log.info("Backfilled {} laps for {} (Key: {})", laps.size(), sessionName,
+                                result.getSessionKey());
+                    }
                 }
             }
 
