@@ -15,8 +15,8 @@ import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestTemplate;
 
 import com.f1dashboard.backend.dto.OpenF1ChampionshipDto;
 import com.f1dashboard.backend.dto.OpenF1DriverDto;
@@ -55,20 +55,21 @@ public class OpenF1Service {
     @Value("${openf1.api.baseUrl:https://api.openf1.org/v1}")
     private String openF1BaseUrl;
 
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final RaceWeekendRepository raceWeekendRepository;
     private final RaceResultRepository raceResultRepository;
     private final DriverStandingRepository driverRepo;
     private final TeamStandingRepository teamRepo;
     private final LapRepository lapRepository;
 
-    public OpenF1Service(RestTemplate restTemplate,
+    public OpenF1Service(
+            RestClient restClient,
             RaceWeekendRepository raceWeekendRepository,
             RaceResultRepository raceResultRepository,
             DriverStandingRepository driverRepo,
             TeamStandingRepository teamRepo,
             LapRepository lapRepository) {
-        this.restTemplate = restTemplate;
+        this.restClient = restClient;
         this.raceWeekendRepository = raceWeekendRepository;
         this.raceResultRepository = raceResultRepository;
         this.driverRepo = driverRepo;
