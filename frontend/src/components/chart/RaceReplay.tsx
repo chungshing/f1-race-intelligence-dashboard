@@ -15,6 +15,7 @@ import {
     RotateCcw,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { TrackMap } from './TrackMap';
 
 interface Lookup {
     name: string;
@@ -386,42 +387,56 @@ export function RaceReplay({
                             })}
                         </div>
                     </div>
+                    <div className='min-w-0 space-y-6'>
+                        <TrackMap
+                            sessionKey={sessionKey}
+                            rawLaps={rawLaps}
+                            frame={frame}
+                            lookup={lookup}
+                            label={(n) => driverCode(nameOf(n), n)}
+                        />
 
-                    {/* Event feed */}
-                    <div className='min-w-0'>
-                        <p className='mb-2 px-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400'>
-                            What just happened
-                        </p>
-                        {feed.length === 0 ? (
-                            <p className='px-1 text-xs text-zinc-400'>Nothing yet. Press play.</p>
-                        ) : (
-                            <ul className='space-y-1.5'>
-                                {feed.map((event, index) => (
-                                    <li
-                                        key={`${event.lap}-${event.kind}-${event.driverNumber ?? 'x'}-${index}`}
-                                        className='flex items-start gap-2.5 rounded-md border border-zinc-900 bg-zinc-950/60 px-2.5 py-1.5 text-xs'
-                                    >
-                                        <span className='mt-0.5 w-8 shrink-0 font-mono text-[10px] text-zinc-400 tabular-nums'>
-                                            L{event.lap}
-                                        </span>
-                                        <span
-                                            className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${EVENT_DOT[event.kind]}`}
-                                        />
-                                        <span className='text-zinc-300'>
-                                            {event.driverNumber != null && (
-                                                <span className='font-bold text-zinc-100'>
-                                                    {driverCode(
-                                                        nameOf(event.driverNumber),
-                                                        event.driverNumber
-                                                    )}{' '}
-                                                </span>
-                                            )}
-                                            {event.text}
-                                        </span>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
+                        {/* Event feed */}
+                        <div className='min-w-0'></div>
+
+                        {/* Event feed */}
+                        <div className='min-w-0'>
+                            <p className='mb-2 px-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400'>
+                                What just happened
+                            </p>
+                            {feed.length === 0 ? (
+                                <p className='px-1 text-xs text-zinc-400'>
+                                    Nothing yet. Press play.
+                                </p>
+                            ) : (
+                                <ul className='space-y-1.5'>
+                                    {feed.map((event, index) => (
+                                        <li
+                                            key={`${event.lap}-${event.kind}-${event.driverNumber ?? 'x'}-${index}`}
+                                            className='flex items-start gap-2.5 rounded-md border border-zinc-900 bg-zinc-950/60 px-2.5 py-1.5 text-xs'
+                                        >
+                                            <span className='mt-0.5 w-8 shrink-0 font-mono text-[10px] text-zinc-400 tabular-nums'>
+                                                L{event.lap}
+                                            </span>
+                                            <span
+                                                className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${EVENT_DOT[event.kind]}`}
+                                            />
+                                            <span className='text-zinc-300'>
+                                                {event.driverNumber != null && (
+                                                    <span className='font-bold text-zinc-100'>
+                                                        {driverCode(
+                                                            nameOf(event.driverNumber),
+                                                            event.driverNumber
+                                                        )}{' '}
+                                                    </span>
+                                                )}
+                                                {event.text}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
                     </div>
                 </div>
             </CardBody>
