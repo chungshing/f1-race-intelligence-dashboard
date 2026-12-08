@@ -271,7 +271,7 @@ export function RaceReplay({
                     )}
                 </div>
 
-                <div className='grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'>
+                <div className='grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'>
                     {/* Timing tower */}
                     <div>
                         <div className='mb-2 flex items-center justify-between px-2 text-[10px] font-bold uppercase tracking-wider text-zinc-400'>
