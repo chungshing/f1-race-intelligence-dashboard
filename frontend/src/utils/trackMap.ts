@@ -110,3 +110,107 @@ export function carsOnTrack(frame: ReplayFrame, lapSeconds: number): CarOnTrack[
     }
     return cars;
 }
+
+export interface LabelRequest {
+    id: number;
+    x: number;
+    y: number;
+    text: string;
+    /** Which side of its dot the label should go on first: -1 for left, 1 for right */
+    prefer?: -1 | 1;
+}
+
+export interface PlacedLabel {
+    id: number;
+    x: number;
+    y: number;
+}
+
+export interface Box {
+    l: number;
+    r: number;
+    t: number;
+    b: number;
+}
+
+const overlaps = (a: Box, b: Box) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+
+/**
+ * Puts a text label beside each dot without covering another label or dot, and keeps it inside
+ * the picture. Labels are placed in the order given, so list the most important car first.
+ * Sizes are in the same units as the coordinates.
+ */
+export function layoutLabels(
+    items: LabelRequest[],
+    fontSize: number,
+    dotRadius: number,
+    bounds: { minX: number; minY: number; maxX: number; maxY: number },
+    reserved: Box[] = []
+): PlacedLabel[] {
+    const width = (text: string) => fontSize * 0.62 * text.length;
+    const gap = dotRadius * 1.5;
+
+    const dots: Box[] = items.map((i) => ({
+        l: i.x - dotRadius,
+        r: i.x + dotRadius,
+        t: i.y - dotRadius,
+        b: i.y + dotRadius,
+    }));
+
+    const placed: PlacedLabel[] = [];
+    const taken: Box[] = [...reserved];
+
+    for (const item of items) {
+        const w = width(item.text);
+        let best: { x: number; y: number; box: Box; score: number } | null = null;
+
+        for (const reach of [1, 2.2, 3.6]) {
+            // Mirror the list for a label that wants the left side, so that side is tried first.
+            const side = item.prefer ?? 1;
+            for (const [dx, dy] of [
+                [1, -0.5],
+                [-1, -0.5],
+                [1, 1],
+                [-1, 1],
+                [0, -1.1],
+                [0, 1.6],
+            ].map(([x, y]) => [x * side, y]) as [number, number][]) {
+                // x is the centre of the text, y its baseline.
+                let cx = item.x + dx * (gap + w / 2) * (dx === 0 ? 0 : reach);
+                let baseline = item.y + dy * (fontSize + gap * 0.4) * reach;
+                cx = Math.min(Math.max(cx, bounds.minX + w / 2), bounds.maxX - w / 2);
+                baseline = Math.min(Math.max(baseline, bounds.minY + fontSize), bounds.maxY);
+
+                const box: Box = {
+                    l: cx - w / 2,
+                    r: cx + w / 2,
+                    t: baseline - fontSize,
+                    b: baseline + fontSize * 0.15,
+                };
+                const score =
+                    taken.filter((t) => overlaps(box, t)).length * 3 +
+                    dots.filter((d) => overlaps(box, d)).length;
+
+                if (!best || score < best.score) best = { x: cx, y: baseline, box, score };
+                if (score === 0) break;
+            }
+            if (best && best.score === 0) break;
+        }
+
+        if (best) {
+            taken.push(best.box);
+            placed.push({ id: item.id, x: best.x, y: best.y });
+        }
+    }
+    return placed;
+}
+
+/** Dark or light text, whichever reads better on this background colour. */
+export function readableOn(hex: string): string {
+    const clean = hex.replace('#', '');
+    const full = clean.length === 3 ? [...clean].map((c) => c + c).join('') : clean;
+    const n = Number.parseInt(full.slice(0, 6), 16);
+    if (!Number.isFinite(n)) return '#f4f4f5';
+    const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.58 ? '#09090b' : '#fafafa';
+}
