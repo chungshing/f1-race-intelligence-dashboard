@@ -408,7 +408,7 @@ export function RaceReplay({
                                 </p>
                             ) : (
                                 <ul
-                                    className='max-h-80 space-y-1.5 overflow-y-auto overscroll-contain pr-1 scrollbar-thin'
+                                    className='max-h-55 space-y-1.5 overflow-y-auto overscroll-contain pr-1 scrollbar-thin'
                                     tabIndex={0}
                                     aria-label='Race events, newest first'
                                 >
