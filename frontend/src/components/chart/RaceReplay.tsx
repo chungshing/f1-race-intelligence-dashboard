@@ -144,10 +144,8 @@ export function RaceReplay({
     );
     const status = STATUS_STYLE[frame.status];
     const fastest = frame.fastestLap;
-    const feed = replay.events
-        .filter((e) => e.lap <= currentLap)
-        .slice(-12)
-        .reverse();
+    // Every event so far, newest first. The panel scrolls, so there is no need to cut the list short.
+    const feed = replay.events.filter((e) => e.lap <= currentLap).reverse();
     const transitionMs = Math.round(Math.min(500, 800 / lapsPerSecond));
 
     const nameOf = (driverNumber: number) => lookup[driverNumber]?.name ?? `Driver ${driverNumber}`;
@@ -409,7 +407,11 @@ export function RaceReplay({
                                     Nothing yet. Press play.
                                 </p>
                             ) : (
-                                <ul className='space-y-1.5'>
+                                <ul
+                                    className='max-h-80 space-y-1.5 overflow-y-auto overscroll-contain pr-1 scrollbar-thin'
+                                    tabIndex={0}
+                                    aria-label='Race events, newest first'
+                                >
                                     {feed.map((event, index) => (
                                         <li
                                             key={`${event.lap}-${event.kind}-${event.driverNumber ?? 'x'}-${index}`}
