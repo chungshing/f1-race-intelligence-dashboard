@@ -175,9 +175,9 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 
 - **Needs:** Run lint, TypeScript, tests and production build; review scope/diff; commit and push each verified milestone to the current branch.
 - **Files/routes:** `/frontend` only; current branch `frontend-redesign`; remote `origin`.
-- **Implementation:** Milestones 1–3 are pushed; the driver profile milestone is verified and ready to push; driver comparison is next.
+- **Implementation:** Milestones 1–4 are pushed; driver comparison is in progress.
 - **Verification:** Latest `npm run lint`, `npx tsc --noEmit`, `npm test` (4 files, 15 tests), and `npm run build` passed. Dashboard, standings and profile rendered with live data; driver tabs, dashboard interactions, completed-season state, round details and phone-width scrolling were confirmed. `git diff --check` passed.
-- **Outstanding:** Push the scoped driver profile milestone; continue route work and repeat technical validation at final delivery.
+- **Outstanding:** Continue route work and repeat technical validation at final delivery.
 
 ## Milestone log
 
@@ -203,12 +203,12 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** Live standings, Season Results and Season Stats views rendered; a profile link opened the driver profile. At 390 px, driver and constructor regions scrolled horizontally while preserving their 700 px and 560 px table widths. Lint, TypeScript, 15 tests, production build and diff check passed.
 - **Delivery:** Commit `e0ec879` (`feat(frontend): improve responsive standings tables`) pushed to `origin/frontend-redesign` on 12 Dec 2026.
 
-### Milestone 4 — Driver profile round details (verified; push pending)
+### Milestone 4 — Driver profile round details (completed and pushed)
 
 - **Scope:** `/drivers/[number]`, including career/current stats, teammate comparison, round details, tyre use and analyst prompt.
 - **Implementation:** Added explicit expanded state semantics to the round-details control and a labeled, keyboard-focusable 620 px results table region for narrow screens.
 - **Verification:** Profile rendered at 390 px without page overflow; detailed results scrolled horizontally in its region. Round selection updated the summary, detail expansion exposed linked results, and the analyst prompt opened prefilled. Lint, TypeScript, 15 tests and production build passed.
-- **Delivery:** Ready to commit and push after exact scope review.
+- **Delivery:** Commit `3581e0b` (`feat(frontend): improve driver profile round details`) pushed to `origin/frontend-redesign` on 12 Dec 2026.
 
 ### Milestone 5 — Driver comparison (in progress)
 
