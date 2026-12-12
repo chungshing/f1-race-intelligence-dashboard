@@ -217,6 +217,8 @@ export function ConstructorSeasonSection({ results, drivers }: ConstructorSeason
                 <button
                     type='button'
                     onClick={() => setShowDetails((prev) => !prev)}
+                    aria-expanded={showDetails}
+                    aria-controls='constructor-round-details'
                     className='flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-400 transition-colors hover:text-zinc-200'
                 >
                     {showDetails ? 'Hide round details' : 'Show round details'}
@@ -226,8 +228,14 @@ export function ConstructorSeasonSection({ results, drivers }: ConstructorSeason
                 </button>
 
                 {showDetails && (
-                    <div className={`${TABLE_CONTAINER_CLASS} mt-3`}>
-                        <table className='w-full border-collapse text-left text-sm'>
+                    <div
+                        id='constructor-round-details'
+                        className={`${TABLE_CONTAINER_CLASS} mt-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff514a]`}
+                        role='region'
+                        aria-label='Constructor season results by round'
+                        tabIndex={0}
+                    >
+                        <table className='w-full min-w-[640px] border-collapse text-left text-sm'>
                             <thead>
                                 <tr className={TABLE_THEAD_CLASS}>
                                     <th className='w-16 p-3 text-center'>Rd</th>

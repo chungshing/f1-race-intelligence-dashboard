@@ -4,8 +4,8 @@ Central progress record for the frontend redesign. Scope is limited to `/fronten
 
 **Current branch:** `frontend-redesign`
 **Updated:** 12 Dec 2026
-**Overall completion:** 43% (9 of 21 tasks completed and verified)
-**Current milestone:** Constructor profile redesign (in progress).
+**Overall completion:** 48% (10 of 21 tasks completed and verified)
+**Current milestone:** Constructor comparison redesign (in progress).
 
 Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verified · `[!]` Blocked or needs attention.
 
@@ -83,13 +83,13 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** At 390 px, the constructor table measured 341 px visible by 560 px scrollable; the page had no horizontal overflow. The Last 5 qualifying pace control selected and displayed updated live rankings. Teammate battle cards rendered in a single-column layout, and the Mercedes row opened its profile. Shared table changes passed lint, TypeScript, tests and production build in milestone 3.
 - **Outstanding:** Broader route and device review remains in the responsive design task.
 
-### 10. Constructor profile — [-]
+### 10. Constructor profile — [x]
 
 - **Needs:** Preserve team stats, driver contribution, season results, pit-stop analysis and analyst prompt.
 - **Files/routes:** `/constructors/[teamname]`, `src/app/constructors/[teamname]/page.tsx`, profile hooks and dashboard components.
-- **Implementation:** Unified stat-surface styling; underlying profile features retained.
-- **Verification:** Mercedes profile showed driver links, points contribution, season round controls and pit-stop analysis.
-- **Outstanding:** Exercise season round details and inspect responsive layout.
+- **Implementation:** Retained team stats, driver contribution, season chart, pit-stop analysis and analyst prompt; added explicit expanded state semantics and a labeled, keyboard-focusable 640 px round-results region for narrow screens.
+- **Verification:** Mercedes profile rendered at 390 px with driver links, standings position, points contribution, season chart and pit-stop table. Selecting Round 7 updated the summary; round details expanded and scrolled horizontally inside their region without page overflow. The analyst opened with a Mercedes-specific question. Lint, TypeScript, all 15 tests and production build passed.
+- **Outstanding:** Broader route and device review remains in the responsive design task.
 
 ### 11. Constructor comparison — [-]
 
@@ -175,9 +175,9 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 
 - **Needs:** Run lint, TypeScript, tests and production build; review scope/diff; commit and push each verified milestone to the current branch.
 - **Files/routes:** `/frontend` only; current branch `frontend-redesign`; remote `origin`.
-- **Implementation:** Milestones 1–5 are pushed; constructor standings are verified; constructor profile is next.
+- **Implementation:** Milestones 1–6 are pushed; constructor profile is verified and ready to push; constructor comparison is next.
 - **Verification:** Latest `npm run lint`, `npx tsc --noEmit`, `npm test` (4 files, 15 tests), and `npm run build` passed. Dashboard, standings, profile and comparison rendered with live data; selection constraints, completed-season state, round details, chart and phone-width scrolling were confirmed. `git diff --check` passed.
-- **Outstanding:** Continue route work and repeat technical validation at final delivery.
+- **Outstanding:** Push the scoped constructor profile milestone; continue route work and repeat technical validation at final delivery.
 
 ## Milestone log
 
@@ -224,9 +224,16 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** At 390 px the 560 px standings table scrolled within its region without page overflow. Last 5 changed the live qualifying-pace ranking; teammate battles rendered; Mercedes navigation opened the profile. The shared table code passed the milestone 3 technical checks.
 - **Delivery:** Ready to commit and push the verified checklist update.
 
-### Milestone 7 — Constructor profile (in progress)
+### Milestone 7 — Constructor profile round details (verified; push pending)
 
 - **Scope:** `/constructors/[teamname]`, including team stats, driver contribution, season results, pit-stop analysis and analyst prompt.
-- **Implementation:** Shared stat surfaces are in place; page-specific review remains.
-- **Verification:** Baseline showed Mercedes driver links, points contribution, season round controls and pit-stop analysis.
+- **Implementation:** Added explicit expanded state semantics to round details and a labeled, keyboard-focusable 640 px results table region for phone layouts.
+- **Verification:** Mercedes profile rendered at 390 px; driver contributions, pit-stop analysis and analyst prompt worked. Selecting Round 7 updated the summary; details expanded and scrolled inside the 307 px visible/640 px content region with no page overflow. Lint, TypeScript, 15 tests, production build and diff check passed.
+- **Delivery:** Ready to commit and push after exact scope review.
+
+### Milestone 8 — Constructor comparison (in progress)
+
+- **Scope:** `/constructors/compare`, including unique team selection, head-to-head stats/charts and round results.
+- **Implementation:** Shared page heading and panels are in place; page-specific responsive review remains.
+- **Verification:** Baseline selected Mercedes and Ferrari; duplicate selection was disabled; summary metrics, three charts and round-by-round table rendered.
 - **Delivery:** Not committed yet; push after scoped changes and verification.
