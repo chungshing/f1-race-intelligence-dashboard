@@ -2,6 +2,7 @@
 
 import { LapHeatmapGrid } from '@/components/chart/LapHeatmapGrid';
 import { LapPaceChart } from '@/components/chart/LapPaceChart';
+import { OvertakesCard } from '@/components/chart/OvertakesCard';
 import { PaceConsistencyCard } from '@/components/chart/PaceConsistencyCard';
 import { PitStopLeaderboard } from '@/components/chart/PitStopLeaderboard';
 import { PositionByLapChart } from '@/components/chart/PositionByLapChart';
@@ -345,15 +346,23 @@ export default function RacePage({ params }: { params: Promise<{ meetingkey: str
                                     </div>
                                 </div>
                                 {isGridSession && (
-                                    <UndercutCard
-                                        sessionKey={activeRace.sessionKey}
-                                        driversList={activeRace.classification}
-                                        grid={activeGridPair?.grid ?? []}
-                                        stints={activeRace.stints}
-                                        pitStops={activeRace.pitStops}
-                                        raceControl={activeRace.raceControl}
-                                        lookup={driverLookup}
-                                    />
+                                    <>
+                                        <UndercutCard
+                                            sessionKey={activeRace.sessionKey}
+                                            driversList={activeRace.classification}
+                                            grid={activeGridPair?.grid ?? []}
+                                            stints={activeRace.stints}
+                                            pitStops={activeRace.pitStops}
+                                            raceControl={activeRace.raceControl}
+                                            lookup={driverLookup}
+                                        />
+                                        <OvertakesCard
+                                            sessionKey={activeRace.sessionKey}
+                                            pitStops={activeRace.pitStops}
+                                            raceControl={activeRace.raceControl}
+                                            lookup={driverLookup}
+                                        />
+                                    </>
                                 )}
                             </div>
                         )}
