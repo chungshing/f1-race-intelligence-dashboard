@@ -39,9 +39,12 @@ export default function AdminSyncPage() {
     const [meetingKey, setMeetingKey] = useState('');
     const [backfillResult, setBackfillResult] = useState<string | null>(null);
     const [backfilling, setBackfilling] = useState(false);
+    const parsedMeetingKey = Number(meetingKey);
+    const isMeetingKeyValid =
+        meetingKey.trim() !== '' && Number.isSafeInteger(parsedMeetingKey) && parsedMeetingKey > 0;
 
     const handleBackfill = async () => {
-        if (!meetingKey || backfilling) return;
+        if (!isMeetingKeyValid || backfilling) return;
         setBackfilling(true);
         setBackfillResult(null);
 
@@ -49,7 +52,7 @@ export default function AdminSyncPage() {
             const response = await fetch('/api/backfill', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ meetingKey: Number(meetingKey) }),
+                body: JSON.stringify({ meetingKey: parsedMeetingKey }),
             });
             const text = await response.text();
             setBackfillResult(text);
@@ -74,6 +77,7 @@ export default function AdminSyncPage() {
                 <PageHeading eyebrow='Operations' title='Data Sync' description='Manual pipeline controls and cached data management.' />
 
                 <button
+                    type='button'
                     onClick={handleManualSync}
                     disabled={isSyncing}
                     className={`flex items-center gap-2 px-3.5 py-2 text-xs font-bold uppercase tracking-wider rounded-lg border transition-all ${
@@ -134,21 +138,33 @@ export default function AdminSyncPage() {
                     <div className='flex gap-2'>
                         <input
                             type='number'
+                            min={1}
+                            step={1}
                             value={meetingKey}
                             onChange={(e) => setMeetingKey(e.target.value)}
                             placeholder='Meeting key (e.g. 1292)'
+                            aria-label='Meeting key to backfill'
+                            aria-describedby='meeting-key-help'
                             className='bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 flex-1'
                         />
                         <button
+                            type='button'
                             onClick={handleBackfill}
-                            disabled={backfilling}
+                            disabled={!isMeetingKeyValid || backfilling}
                             className='text-xs font-bold px-3 py-2 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-200 rounded-lg transition-colors disabled:opacity-50'
                         >
                             {backfilling ? 'Backfilling...' : 'Backfill'}
                         </button>
                     </div>
+                    <p id='meeting-key-help' className='text-[11px] text-zinc-500'>
+                        Enter a positive whole-number meeting key.
+                    </p>
                     {backfillResult && (
-                        <p className='text-xs text-zinc-400 bg-zinc-950 border border-zinc-800 rounded-lg p-3'>
+                        <p
+                            role='status'
+                            aria-live='polite'
+                            className='text-xs text-zinc-400 bg-zinc-950 border border-zinc-800 rounded-lg p-3'
+                        >
                             {backfillResult}
                         </p>
                     )}
@@ -163,13 +179,18 @@ export default function AdminSyncPage() {
                     </p>
                     <div className='flex items-center gap-3'>
                         <button
+                            type='button'
                             onClick={handleRefreshCache}
                             className='text-xs font-bold px-3 py-2 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-200 rounded-lg transition-colors'
                         >
                             Refresh cached data
                         </button>
                         {cacheRefreshed && (
-                            <span className='text-xs text-emerald-400'>
+                            <span
+                                role='status'
+                                aria-live='polite'
+                                className='text-xs text-emerald-400'
+                            >
                                 Cache marked stale. Open any page to load fresh data.
                             </span>
                         )}

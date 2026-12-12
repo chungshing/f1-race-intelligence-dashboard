@@ -4,8 +4,8 @@ Central progress record for the frontend redesign. Scope is limited to `/fronten
 
 **Current branch:** `frontend-redesign`
 **Updated:** 13 Dec 2026
-**Overall completion:** 67% (14 of 21 tasks completed and verified)
-**Current milestone:** Admin sync tools (in progress).
+**Overall completion:** 71% (15 of 21 tasks completed and verified)
+**Current milestone:** Admin sync tools (completed and pushed; paused at task 15).
 
 Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verified · `[!]` Blocked or needs attention.
 
@@ -123,13 +123,13 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** The 2010s filter loaded historical champions; 2019 expanded to final driver/constructor standings, while 2026 showed the current leader and standings after Round 23. The expanded region identifies its toggle to assistive technology. At a narrow tablet-sized viewport, the archive had no visible page overflow. Lint, TypeScript, all 16 tests, production build and `git diff --check` passed.
 - **Outstanding:** None for the archive. Wider desktop and remaining route review continues in tasks 17 and 20.
 
-### 15. Admin sync tools — [ ]
+### 15. Admin sync tools — [x]
 
 - **Needs:** Preserve manual sync, meeting backfill and cache invalidation.
 - **Files/routes:** `/admin/sync`, `src/app/admin/sync/page.tsx`, same-origin `/api/sync` and `/api/backfill` proxies.
-- **Implementation:** Shared heading added. Form and feedback states are being reviewed without invoking mutating sync/backfill actions.
-- **Verification:** Production build only; admin page/interactions not yet reviewed live.
-- **Outstanding:** Inspect form states and error/success presentation without starting a backend sync.
+- **Implementation:** Added positive whole-number validation for meeting keys, a disabled Backfill button until valid input is entered, accessible input instructions and live status announcements. Sync/backfill handlers were not invoked.
+- **Verification:** In the live browser, empty, negative and fractional keys kept Backfill disabled; positive whole-number key 1292 enabled it. Cache refresh showed its status message. Sync and Backfill were not submitted. Lint, TypeScript, all 16 tests, production build and `git diff --check` passed.
+- **Outstanding:** None for admin sync tools.
 
 ### 16. Analyst chat, API integrations and PWA — [ ]
 
@@ -161,23 +161,23 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Files/routes:** All application routes and existing test suite.
 - **Implementation:** Existing APIs/hooks/business logic have not been intentionally changed.
 - **Verification:** Live checks completed for driver/constructor comparisons, driver stats, constructor data, season expansion, race calendar controls, and all available race result views. A missing-tyre-compound regression case is covered by the unit suite.
-- **Outstanding:** Complete remaining profile workflows, admin states, AI/PWA checks and error/empty-state checks.
+- **Outstanding:** Complete remaining profile workflows, AI/PWA checks and error/empty-state checks.
 
 ### 20. Visual QA — [-]
 
 - **Needs:** Review actual rendered pages against the intended visual system at common screen sizes and fix regressions.
 - **Files/routes:** All page routes and shared components.
 - **Implementation:** Dashboard, drivers, constructors, seasons and race pages have been opened during this pass; shared UI changes iterated from visual feedback.
-- **Verification:** Screenshots reviewed for the dashboard (mobile-width), driver standings (tablet-width), race strategy, Pace telemetry, Replay, Race Control, History, race calendar and seasons archive.
+- **Verification:** Screenshots reviewed for the dashboard (mobile-width), driver standings (tablet-width), race strategy, Pace telemetry, Replay, Race Control, History, race calendar, seasons archive and admin sync tools.
 - **Outstanding:** Recheck tablet after final launcher adjustment, capture desktop/narrow phone views, inspect every route and fix remaining inconsistencies.
 
 ### 21. Final technical validation and delivery — [ ]
 
 - **Needs:** Run lint, TypeScript, tests and production build; review scope/diff; commit and push each verified milestone to the current branch.
 - **Files/routes:** `/frontend` only; current branch `frontend-redesign`; remote `origin`.
-- **Implementation:** Milestones 1–11 are pushed; admin sync is in progress.
-- **Verification:** Latest `npm run lint`, `npx tsc --noEmit`, `npm test` (4 files, 16 tests), and `npm run build` passed. Dashboard, driver and constructor views, race calendar/results and seasons archive rendered with live data; selections, URL state, chart filters, current-season standings and responsive behavior were confirmed. `git diff --check` passed.
-- **Outstanding:** Continue route work and repeat technical validation at final delivery.
+- **Implementation:** Milestones 1–12 are pushed; paused at checklist task 15 as requested.
+- **Verification:** Latest `npm run lint`, `npx tsc --noEmit`, `npm test` (4 files, 16 tests), and `npm run build` passed. Dashboard, driver and constructor views, race calendar/results, seasons archive and admin tools rendered with live data; selections, URL state, chart filters, current-season standings, form validation and responsive behavior were confirmed. `git diff --check` passed.
+- **Outstanding:** Remaining redesign tasks are not started or fully verified; continue only when requested.
 
 ## Milestone log
 
@@ -259,5 +259,13 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Scope:** `/seasons`, including decade filters, champions and expandable driver/constructor standings.
 - **Implementation:** Clarified current/final season wording, expanded decade controls to 40 px, and added explicit ARIA relationships for expanded standings.
 - **Preserved and checked:** 2010s filter, 2019 final standings, and 2026 current standings after Round 23. Narrow tablet-sized layout showed no visible page-level horizontal overflow.
+- **Validation:** Live browser review; lint, TypeScript, all 16 tests, production build and diff whitespace check passed.
+- **Delivery:** Verified changes pushed to the current branch.
+
+### Milestone 12 — Admin sync tools (completed and pushed)
+
+- **Scope:** `/admin/sync`, including manual pipeline control, meeting backfill input and cache refresh feedback.
+- **Implementation:** Added positive safe-integer validation, disabled Backfill until the key is valid, accessible input instructions and live status announcements.
+- **Preserved and checked:** Empty, negative and fractional values disable Backfill; positive key 1292 enables it. Cache refresh confirmation appears. Sync and Backfill actions were left untouched.
 - **Validation:** Live browser review; lint, TypeScript, all 16 tests, production build and diff whitespace check passed.
 - **Delivery:** Verified changes pushed to the current branch.
