@@ -4,8 +4,8 @@ Central progress record for the frontend redesign. Scope is limited to `/fronten
 
 **Current branch:** `frontend-redesign`
 **Updated:** 12 Dec 2026
-**Overall completion:** 29% (6 of 21 tasks completed and verified)
-**Current milestone:** Driver profile redesign (in progress).
+**Overall completion:** 33% (7 of 21 tasks completed and verified)
+**Current milestone:** Driver comparison redesign (in progress).
 
 Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verified · `[!]` Blocked or needs attention.
 
@@ -59,13 +59,13 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** Live standings populated; Season Results and Season Stats tabs switched and rendered. A driver row opened Kimi Antonelli's profile. At a 390 px viewport, the driver table measured 341 px visible by 700 px scrollable and scrolled horizontally; the constructor table measured 341 px by 560 px. Both regions were named and keyboard-focusable. Lint, TypeScript, all 15 tests, and production build passed.
 - **Outstanding:** Broader route and device review remains in the responsive design task.
 
-### 7. Driver profile — [-]
+### 7. Driver profile — [x]
 
 - **Needs:** Improve profile hierarchy while preserving career, current stats, teammate H2H, season round details, tyre use and analyst prompt.
 - **Files/routes:** `/drivers/[number]`, `src/app/drivers/[number]/page.tsx`, related dashboard components and `useDriverProfile`.
-- **Implementation:** Unified stat-surface styling; existing profile features retained.
-- **Verification:** Kimi Antonelli profile rendered with career/current stats, teammate comparison, season-round controls, tyre usage and analyst prompt.
-- **Outstanding:** Exercise round-detail expansion and analyst prompt; inspect mobile layout.
+- **Implementation:** Retained profile features and added an accessible round-details control with expanded state; the detailed results table now stays readable in a keyboard-focusable horizontal scroll region on narrow screens.
+- **Verification:** Kimi Antonelli profile showed career/current stats, teammate comparison, season results and tyre usage. Selecting Round 7 updated the summary; round details expanded with race links; analyst chat opened with the driver-specific question. At 390 px, the results table stayed within its scroll region and the page had no horizontal overflow. Lint, TypeScript, all 15 tests and production build passed.
+- **Outstanding:** Broader responsive visual review remains in the responsive design task.
 
 ### 8. Driver comparison — [-]
 
@@ -175,9 +175,9 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 
 - **Needs:** Run lint, TypeScript, tests and production build; review scope/diff; commit and push each verified milestone to the current branch.
 - **Files/routes:** `/frontend` only; current branch `frontend-redesign`; remote `origin`.
-- **Implementation:** Milestones 1–3 are pushed; the driver profile milestone is in progress.
-- **Verification:** Latest `npm run lint`, `npx tsc --noEmit`, `npm test` (4 files, 15 tests), and `npm run build` passed. Dashboard and driver standings rendered with live data; dashboard interactions, completed-season state and 390 px table scrolling were confirmed. `git diff --check` passed.
-- **Outstanding:** Continue with driver profile redesign and repeat technical validation at final delivery.
+- **Implementation:** Milestones 1–3 are pushed; the driver profile milestone is verified and ready to push; driver comparison is next.
+- **Verification:** Latest `npm run lint`, `npx tsc --noEmit`, `npm test` (4 files, 15 tests), and `npm run build` passed. Dashboard, standings and profile rendered with live data; driver tabs, dashboard interactions, completed-season state, round details and phone-width scrolling were confirmed. `git diff --check` passed.
+- **Outstanding:** Push the scoped driver profile milestone; continue route work and repeat technical validation at final delivery.
 
 ## Milestone log
 
@@ -203,9 +203,16 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** Live standings, Season Results and Season Stats views rendered; a profile link opened the driver profile. At 390 px, driver and constructor regions scrolled horizontally while preserving their 700 px and 560 px table widths. Lint, TypeScript, 15 tests, production build and diff check passed.
 - **Delivery:** Commit `e0ec879` (`feat(frontend): improve responsive standings tables`) pushed to `origin/frontend-redesign` on 12 Dec 2026.
 
-### Milestone 4 — Driver profile (in progress)
+### Milestone 4 — Driver profile round details (verified; push pending)
 
 - **Scope:** `/drivers/[number]`, including career/current stats, teammate comparison, round details, tyre use and analyst prompt.
-- **Implementation:** Shared design foundation is in place; page-specific hierarchy and responsive review remain.
-- **Verification:** Kimi Antonelli profile route was reached from the standings row; profile panels were inspected during baseline review.
+- **Implementation:** Added explicit expanded state semantics to the round-details control and a labeled, keyboard-focusable 620 px results table region for narrow screens.
+- **Verification:** Profile rendered at 390 px without page overflow; detailed results scrolled horizontally in its region. Round selection updated the summary, detail expansion exposed linked results, and the analyst prompt opened prefilled. Lint, TypeScript, 15 tests and production build passed.
+- **Delivery:** Ready to commit and push after exact scope review.
+
+### Milestone 5 — Driver comparison (in progress)
+
+- **Scope:** `/drivers/compare`, including unique driver selection, summary metrics, career comparison, points chart and race-by-race results.
+- **Implementation:** Shared heading and panels are in place; page-specific responsive review remains.
+- **Verification:** Existing baseline confirmed Kimi Antonelli vs Max Verstappen, duplicate selection disabled, comparison data, chart and round table rendered.
 - **Delivery:** Not committed yet; push after scoped changes and verification.
