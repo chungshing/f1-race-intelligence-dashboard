@@ -18,7 +18,7 @@ import { buildPointsProgression } from '@/lib/pointsProgression';
 import { DriverResult } from '@/types/results';
 import { buildRecentForm, parseJsonField } from '@/utils/form';
 import { getNextRaceWeekend } from '@/utils/race';
-import { TrendingUp } from 'lucide-react';
+import { CalendarDays, TrendingUp } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { PageHeading } from '@/components/ui/PageHeading';
@@ -38,7 +38,7 @@ export default function Home() {
 
     const { data: standings = [], loading: driverLoading } = useStandings();
     const { data: teams = [], loading: teamLoading } = useTeamStandings();
-    const { data: races = [] } = useRaceWeekends();
+    const { data: races = [], loading: racesLoading } = useRaceWeekends();
     const [activeTab, setActiveTab] = useState<TabType>('drivers');
     const driverLookup = useDriverLookup();
 
@@ -165,8 +165,23 @@ export default function Home() {
                             </h3>
                             {nextRace ? (
                                 <RaceWeekendCard variant='card' data={nextRace} />
-                            ) : (
+                            ) : racesLoading ? (
                                 <div className='h-44 bg-zinc-900/40 border border-zinc-800/50 rounded-xl animate-pulse' />
+                            ) : (
+                                <Card>
+                                    <CardHeader icon={CalendarDays} title='Season complete' />
+                                    <CardBody className='space-y-3'>
+                                        <p className='text-sm leading-relaxed text-zinc-400'>
+                                            There are no upcoming race weekends on the current calendar.
+                                        </p>
+                                        <Link
+                                            href='/races'
+                                            className='inline-flex min-h-10 items-center text-xs font-semibold text-zinc-200 transition-colors hover:text-white'
+                                        >
+                                            Review the race calendar <span aria-hidden='true' className='ml-1'>→</span>
+                                        </Link>
+                                    </CardBody>
+                                </Card>
                             )}
                         </div>
                     </div>

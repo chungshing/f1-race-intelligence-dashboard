@@ -4,8 +4,8 @@ Central progress record for the frontend redesign. Scope is limited to `/fronten
 
 **Current branch:** `frontend-redesign`
 **Updated:** 12 Dec 2026
-**Overall completion:** 19% (4 of 21 tasks completed and verified)
-**Current milestone:** Dashboard and driver standings pages (in progress).
+**Overall completion:** 24% (5 of 21 tasks completed and verified)
+**Current milestone:** Driver standings and responsive table treatment (in progress).
 
 Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verified · `[!]` Blocked or needs attention.
 
@@ -43,21 +43,21 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** Mobile-width and tablet-width browser views checked; route-active styling observed on Drivers and Races. No page-level horizontal scrollbar after breakpoint adjustment. Analyst launcher clears bottom navigation. Browser screenshot captured at approximately 754 px viewport width.
 - **Outstanding:** Check a wide desktop viewport after page work is complete.
 
-### 5. Dashboard redesign — [-]
+### 5. Dashboard redesign — [x]
 
 - **Needs:** Review overview hierarchy, standings toggle, race recap, championship summary, next race and progression chart.
 - **Files/routes:** `src/app/page.tsx`, `src/components/dashboard/*`, `src/components/table/DriverTable.tsx`, `TeamTable.tsx`, `RaceWeekendCard.tsx`.
-- **Implementation:** Replaced the page title treatment and adopted shared panels; existing dashboard layout remains in place pending the page-specific pass.
-- **Verification:** Dashboard rendered with live 2026 data; race recap, standings, championship and chart were visible.
-- **Outstanding:** Test driver/constructor toggle, standings links and next-race navigation; refine layout and mobile content spacing.
+- **Implementation:** Applied the shared page hierarchy and panels; added a completed-season state with a calendar link so the next-race area does not remain on a loading skeleton when no future race exists.
+- **Verification:** Live dashboard displayed the latest race, standings, championship summary and points progression. Driver/constructor toggle switched tables; full standings links resolve to the active category. Confirmed the completed-season message and calendar link in the browser accessibility tree. Lint, TypeScript, tests, production build and diff checks passed.
+- **Outstanding:** Broader phone/tablet/desktop review remains in the responsive design task.
 
 ### 6. Driver standings page — [-]
 
 - **Needs:** Redesign standings, results matrix and stats views while preserving profile navigation and controls.
 - **Files/routes:** `/drivers`, `src/app/drivers/page.tsx`, `src/components/table/DriverTable.tsx`, `src/components/dashboard/ResultsMatrix.tsx`, `PoleStatsCard.tsx`, `PlacesGainedCard.tsx`.
-- **Implementation:** Added the shared heading; retained standings/results/stats tabs and data presentation.
-- **Verification:** Standings populated, Season Stats tab interaction worked, and pole/place-gain data rendered.
-- **Outstanding:** Verify Season Results tab, row-to-profile navigation, and narrow-screen table scrolling; complete page-specific design review.
+- **Implementation:** Shared heading and data presentation retained. In progress: made standings table regions keyboard-focusable and set readable minimum widths for horizontal scrolling on narrow screens.
+- **Verification:** Live standings populated; Season Results and Season Stats tabs switched and rendered. Driver profile links were present for all named rows. On the current tablet-width view, standings remained readable. Lint, TypeScript, tests, and production build passed with the table changes.
+- **Outstanding:** Verify the new horizontal-scroll behavior at phone width and complete page-specific review before marking complete.
 
 ### 7. Driver profile — [-]
 
@@ -175,9 +175,9 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 
 - **Needs:** Run lint, TypeScript, tests and production build; review scope/diff; commit and push each verified milestone to the current branch.
 - **Files/routes:** `/frontend` only; current branch `frontend-redesign`; remote `origin`.
-- **Implementation:** First milestone is ready for final checks and commit/push.
-- **Verification:** `npm run lint` passed; `npx tsc --noEmit` passed; `npm test` passed (4 files, 15 tests); `npm run build` passed after removing the Google Fonts fetch. The final responsive CSS compiled and rendered in the live dev server. `git diff --check` passed.
-- **Outstanding:** Inspect exact staged paths, commit and push this milestone. Re-run the production build at final delivery.
+- **Implementation:** Milestone 1 is pushed; the dashboard milestone is verified and ready to push. Driver standings work remains in progress.
+- **Verification:** Latest `npm run lint`, `npx tsc --noEmit`, `npm test` (4 files, 15 tests), and `npm run build` passed. Dashboard and driver standings rendered with live data; dashboard interactions and the completed-season state were confirmed. `git diff --check` passed.
+- **Outstanding:** Push the scoped dashboard milestone; verify narrow-phone table scrolling and push the driver standings milestone; repeat technical validation at final delivery.
 
 ## Milestone log
 
@@ -189,9 +189,16 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Delivery:** Commit `5620003` (`feat(frontend): establish design foundation and app shell`) pushed to `origin/frontend-redesign` on 12 Dec 2026.
 - **Remaining:** Page-specific redesign and broader regression remain separate tasks.
 
-### Milestone 2 — Dashboard and driver standings (in progress)
+### Milestone 2 — Dashboard empty state (completed; push pending)
 
-- **Scope:** `/` and `/drivers`, their existing standings/results/stats controls, race recap, championship cards and points progression.
-- **Implementation:** Shared heading and surface system are in place. Page-specific hierarchy and responsive presentation still need review and changes.
-- **Verification:** Dashboard data and driver Season Stats are confirmed live. Driver standings table loaded. Standings toggle, Season Results, profile links and mobile table interaction remain to be checked.
-- **Delivery:** Not committed yet; only after the scoped changes and checks are complete.
+- **Scope:** `/`, including the live race recap, standings selector, championship cards, progression chart and the no-upcoming-race state.
+- **Implementation:** Added a distinct completed-season card and calendar link in place of the indefinite loading skeleton.
+- **Verification:** Live dashboard data, standings toggle, active-category standings link, championship summary, points chart and completed-season state confirmed. Lint, TypeScript, tests, production build and diff check passed.
+- **Delivery:** Ready to commit and push after exact scope review.
+
+### Milestone 3 — Driver standings and responsive table treatment (in progress)
+
+- **Scope:** `/drivers` standings/results/stats tabs and the shared driver/constructor standings tables.
+- **Implementation:** Added keyboard-focusable named table regions, focus rings and minimum table widths for narrow-screen horizontal scrolling.
+- **Verification:** Live standings, Season Results and Season Stats views rendered; profile links present. Full checks passed. Narrow-phone scroll behavior still needs browser verification.
+- **Delivery:** Not committed yet; push after phone-width visual QA.
