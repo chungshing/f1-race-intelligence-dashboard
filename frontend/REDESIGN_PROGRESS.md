@@ -175,9 +175,9 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 
 - **Needs:** Run lint, TypeScript, tests and production build; review scope/diff; commit and push each verified milestone to the current branch.
 - **Files/routes:** `/frontend` only; current branch `frontend-redesign`; remote `origin`.
-- **Implementation:** Milestones 1–4 are pushed; driver comparison is verified and ready to push; constructor standings are next.
+- **Implementation:** Milestones 1–5 are pushed; constructor standings are in progress.
 - **Verification:** Latest `npm run lint`, `npx tsc --noEmit`, `npm test` (4 files, 15 tests), and `npm run build` passed. Dashboard, standings, profile and comparison rendered with live data; selection constraints, completed-season state, round details, chart and phone-width scrolling were confirmed. `git diff --check` passed.
-- **Outstanding:** Push the scoped driver comparison milestone; continue route work and repeat technical validation at final delivery.
+- **Outstanding:** Continue route work and repeat technical validation at final delivery.
 
 ## Milestone log
 
@@ -210,12 +210,12 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** Profile rendered at 390 px without page overflow; detailed results scrolled horizontally in its region. Round selection updated the summary, detail expansion exposed linked results, and the analyst prompt opened prefilled. Lint, TypeScript, 15 tests and production build passed.
 - **Delivery:** Commit `3581e0b` (`feat(frontend): improve driver profile round details`) pushed to `origin/frontend-redesign` on 12 Dec 2026.
 
-### Milestone 5 — Driver comparison responsive views (verified; push pending)
+### Milestone 5 — Driver comparison responsive views (completed and pushed)
 
 - **Scope:** `/drivers/compare`, including unique driver selection, summary metrics, career comparison, points chart and race-by-race results.
 - **Implementation:** Added picker group/pressed semantics and 40 px touch targets, a 620 px keyboard-focusable results region, and sparser ticks when comparisons exceed 12 rounds.
 - **Verification:** Kimi Antonelli vs Max Verstappen rendered with 23 rounds and full comparison data; duplicate selections were disabled. At 390 px the chart used eight round ticks, the table scrolled inside its labeled region, and the page had no horizontal overflow. Desktop layout reviewed at 1280 px. Lint, TypeScript, 15 tests, production build and diff check passed.
-- **Delivery:** Ready to commit and push after exact scope review.
+- **Delivery:** Commit `627adb9` (`feat(frontend): refine driver comparison on mobile`) pushed to `origin/frontend-redesign` on 12 Dec 2026.
 
 ### Milestone 6 — Constructor standings (in progress)
 
