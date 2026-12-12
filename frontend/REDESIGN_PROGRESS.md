@@ -175,9 +175,9 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 
 - **Needs:** Run lint, TypeScript, tests and production build; review scope/diff; commit and push each verified milestone to the current branch.
 - **Files/routes:** `/frontend` only; current branch `frontend-redesign`; remote `origin`.
-- **Implementation:** Milestones 1–7 are pushed; constructor comparison is verified and ready to push; race calendar is next.
+- **Implementation:** Milestones 1–8 are pushed; race calendar is in progress.
 - **Verification:** Latest `npm run lint`, `npx tsc --noEmit`, `npm test` (4 files, 15 tests), and `npm run build` passed. Dashboard, driver and constructor standings/profiles/comparisons rendered with live data; selection constraints, range controls, completed-season state, round details, chart labels and phone-width scrolling were confirmed. `git diff --check` passed.
-- **Outstanding:** Push the scoped constructor comparison milestone; continue route work and repeat technical validation at final delivery.
+- **Outstanding:** Continue route work and repeat technical validation at final delivery.
 
 ## Milestone log
 
@@ -217,12 +217,12 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** Kimi Antonelli vs Max Verstappen rendered with 23 rounds and full comparison data; duplicate selections were disabled. At 390 px the chart used eight round ticks, the table scrolled inside its labeled region, and the page had no horizontal overflow. Desktop layout reviewed at 1280 px. Lint, TypeScript, 15 tests, production build and diff check passed.
 - **Delivery:** Commit `627adb9` (`feat(frontend): refine driver comparison on mobile`) pushed to `origin/frontend-redesign` on 12 Dec 2026.
 
-### Milestone 6 — Constructor standings and analytics (verified; push pending)
+### Milestone 6 — Constructor standings and analytics (completed and pushed)
 
 - **Scope:** `/constructors`, constructor standings, qualifying pace range and teammate battles.
 - **Implementation:** Reused the shared heading, surfaces and responsive standings table delivered in earlier milestones; no additional route code was needed.
 - **Verification:** At 390 px the 560 px standings table scrolled within its region without page overflow. Last 5 changed the live qualifying-pace ranking; teammate battles rendered; Mercedes navigation opened the profile. The shared table code passed the milestone 3 technical checks.
-- **Delivery:** Ready to commit and push the verified checklist update.
+- **Delivery:** Commit `b2d887d` (`docs(frontend): record constructor standings verification`) pushed to `origin/frontend-redesign` on 12 Dec 2026.
 
 ### Milestone 7 — Constructor profile round details (completed and pushed)
 
@@ -231,12 +231,12 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** Mercedes profile rendered at 390 px; driver contributions, pit-stop analysis and analyst prompt worked. Selecting Round 7 updated the summary; details expanded and scrolled inside the 307 px visible/640 px content region with no page overflow. Lint, TypeScript, 15 tests, production build and diff check passed.
 - **Delivery:** Commit `1e5270a` (`feat(frontend): improve constructor profile details`) pushed to `origin/frontend-redesign` on 12 Dec 2026.
 
-### Milestone 8 — Constructor comparison responsive views (verified; push pending)
+### Milestone 8 — Constructor comparison responsive views (completed and pushed)
 
 - **Scope:** `/constructors/compare`, including unique team selection, head-to-head stats/charts and round results.
 - **Implementation:** Added picker group/pressed semantics and 40 px touch targets, a labeled 680 px keyboard-focusable results region, and sparser ticks when comparisons exceed 12 rounds.
 - **Verification:** Mercedes and Ferrari rendered with 23 rounds, metrics and three charts; duplicate selections were disabled. At 390 px all charts used eight spaced ticks, results scrolled inside a 341 px region, and the page had no horizontal overflow. Desktop layout reviewed at 1280 px. Lint, TypeScript, 15 tests, production build and diff check passed.
-- **Delivery:** Ready to commit and push after exact scope review.
+- **Delivery:** Commit `f606c34` (`feat(frontend): refine constructor comparison on mobile`) pushed to `origin/frontend-redesign` on 12 Dec 2026.
 
 ### Milestone 9 — Race calendar (in progress)
 
