@@ -4,8 +4,8 @@ Central progress record for the frontend redesign. Scope is limited to `/fronten
 
 **Current branch:** `frontend-redesign`
 **Updated:** 12 Dec 2026
-**Overall completion:** 38% (8 of 21 tasks completed and verified)
-**Current milestone:** Constructor standings redesign (in progress).
+**Overall completion:** 43% (9 of 21 tasks completed and verified)
+**Current milestone:** Constructor profile redesign (in progress).
 
 Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verified · `[!]` Blocked or needs attention.
 
@@ -75,13 +75,13 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** Selected Kimi Antonelli and Max Verstappen; each picker disabled the other driver's selected option. Live comparison showed 23 rounds, career metrics and chart. At 390 px the chart displayed eight spaced round ticks; the 620 px results table scrolled inside a 341 px region, and the page had no horizontal overflow. Desktop layout reviewed at 1280 px. Lint, TypeScript, all 15 tests and production build passed.
 - **Outstanding:** Broader route and device review remains in the responsive design task.
 
-### 9. Constructor standings page — [-]
+### 9. Constructor standings page — [x]
 
 - **Needs:** Preserve constructor standings, qualifying pace range and teammate battles.
 - **Files/routes:** `/constructors`, `src/app/constructors/page.tsx`, `TeamTable.tsx`, `QualiPaceCard.tsx`, `TeammateBattles.tsx`.
-- **Implementation:** Added shared heading and adopted common surface styling.
-- **Verification:** Live constructor table, qualifying pace range control and teammate battles rendered.
-- **Outstanding:** Verify team profile navigation and Last 5 qualifying control; finish visual review.
+- **Implementation:** Uses the shared page heading, panel styling and keyboard-focusable responsive standings table delivered in earlier milestones.
+- **Verification:** At 390 px, the constructor table measured 341 px visible by 560 px scrollable; the page had no horizontal overflow. The Last 5 qualifying pace control selected and displayed updated live rankings. Teammate battle cards rendered in a single-column layout, and the Mercedes row opened its profile. Shared table changes passed lint, TypeScript, tests and production build in milestone 3.
+- **Outstanding:** Broader route and device review remains in the responsive design task.
 
 ### 10. Constructor profile — [-]
 
@@ -175,7 +175,7 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 
 - **Needs:** Run lint, TypeScript, tests and production build; review scope/diff; commit and push each verified milestone to the current branch.
 - **Files/routes:** `/frontend` only; current branch `frontend-redesign`; remote `origin`.
-- **Implementation:** Milestones 1–5 are pushed; constructor standings are in progress.
+- **Implementation:** Milestones 1–5 are pushed; constructor standings are verified; constructor profile is next.
 - **Verification:** Latest `npm run lint`, `npx tsc --noEmit`, `npm test` (4 files, 15 tests), and `npm run build` passed. Dashboard, standings, profile and comparison rendered with live data; selection constraints, completed-season state, round details, chart and phone-width scrolling were confirmed. `git diff --check` passed.
 - **Outstanding:** Continue route work and repeat technical validation at final delivery.
 
@@ -189,7 +189,7 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Delivery:** Commit `5620003` (`feat(frontend): establish design foundation and app shell`) pushed to `origin/frontend-redesign` on 12 Dec 2026.
 - **Remaining:** Page-specific redesign and broader regression remain separate tasks.
 
-### Milestone 2 — Dashboard empty state (completed; push pending)
+### Milestone 2 — Dashboard empty state (completed and pushed)
 
 - **Scope:** `/`, including the live race recap, standings selector, championship cards, progression chart and the no-upcoming-race state.
 - **Implementation:** Added a distinct completed-season card and calendar link in place of the indefinite loading skeleton.
@@ -217,9 +217,16 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** Kimi Antonelli vs Max Verstappen rendered with 23 rounds and full comparison data; duplicate selections were disabled. At 390 px the chart used eight round ticks, the table scrolled inside its labeled region, and the page had no horizontal overflow. Desktop layout reviewed at 1280 px. Lint, TypeScript, 15 tests, production build and diff check passed.
 - **Delivery:** Commit `627adb9` (`feat(frontend): refine driver comparison on mobile`) pushed to `origin/frontend-redesign` on 12 Dec 2026.
 
-### Milestone 6 — Constructor standings (in progress)
+### Milestone 6 — Constructor standings and analytics (verified; push pending)
 
 - **Scope:** `/constructors`, constructor standings, qualifying pace range and teammate battles.
-- **Implementation:** Shared heading, surfaces and responsive standings table are in place; page-specific review remains.
-- **Verification:** Baseline showed live constructor table, qualifying pace range control and teammate battles.
+- **Implementation:** Reused the shared heading, surfaces and responsive standings table delivered in earlier milestones; no additional route code was needed.
+- **Verification:** At 390 px the 560 px standings table scrolled within its region without page overflow. Last 5 changed the live qualifying-pace ranking; teammate battles rendered; Mercedes navigation opened the profile. The shared table code passed the milestone 3 technical checks.
+- **Delivery:** Ready to commit and push the verified checklist update.
+
+### Milestone 7 — Constructor profile (in progress)
+
+- **Scope:** `/constructors/[teamname]`, including team stats, driver contribution, season results, pit-stop analysis and analyst prompt.
+- **Implementation:** Shared stat surfaces are in place; page-specific review remains.
+- **Verification:** Baseline showed Mercedes driver links, points contribution, season round controls and pit-stop analysis.
 - **Delivery:** Not committed yet; push after scoped changes and verification.
