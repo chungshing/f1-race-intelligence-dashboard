@@ -4,8 +4,8 @@ Central progress record for the frontend redesign. Scope is limited to `/fronten
 
 **Current branch:** `frontend-redesign`
 **Updated:** 12 Dec 2026
-**Overall completion:** 48% (10 of 21 tasks completed and verified)
-**Current milestone:** Constructor comparison redesign (in progress).
+**Overall completion:** 52% (11 of 21 tasks completed and verified)
+**Current milestone:** Race calendar redesign (in progress).
 
 Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verified · `[!]` Blocked or needs attention.
 
@@ -91,13 +91,13 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** Mercedes profile rendered at 390 px with driver links, standings position, points contribution, season chart and pit-stop table. Selecting Round 7 updated the summary; round details expanded and scrolled horizontally inside their region without page overflow. The analyst opened with a Mercedes-specific question. Lint, TypeScript, all 15 tests and production build passed.
 - **Outstanding:** Broader route and device review remains in the responsive design task.
 
-### 11. Constructor comparison — [-]
+### 11. Constructor comparison — [x]
 
 - **Needs:** Preserve team selection, head-to-head stats/charts and round results.
 - **Files/routes:** `/constructors/compare`, `src/app/constructors/compare/page.tsx`, comparison hooks and charts.
-- **Implementation:** Applied shared page heading/panels; comparison controls retained.
-- **Verification:** Selected Mercedes and Ferrari; duplicate selection disabled; summary metrics, three charts and race-by-race table rendered.
-- **Outstanding:** Complete visual review at phone/tablet widths.
+- **Implementation:** Added named picker groups and pressed state, 40 px team controls, a labeled keyboard-focusable 680 px results region, and reduced long-season chart tick density.
+- **Verification:** Mercedes vs Ferrari rendered with 23 rounds, summary metrics and three charts; both pickers disabled duplicate selection. At 390 px, each chart used eight spaced round labels, results scrolled within its 341 px region and the page had no horizontal overflow. Desktop view reviewed at 1280 px. Lint, TypeScript, all 15 tests and production build passed.
+- **Outstanding:** Broader route and device review remains in the responsive design task.
 
 ### 12. Race calendar — [-]
 
@@ -175,9 +175,9 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 
 - **Needs:** Run lint, TypeScript, tests and production build; review scope/diff; commit and push each verified milestone to the current branch.
 - **Files/routes:** `/frontend` only; current branch `frontend-redesign`; remote `origin`.
-- **Implementation:** Milestones 1–7 are pushed; constructor comparison is in progress.
-- **Verification:** Latest `npm run lint`, `npx tsc --noEmit`, `npm test` (4 files, 15 tests), and `npm run build` passed. Dashboard, standings, profile and comparison rendered with live data; selection constraints, completed-season state, round details, chart and phone-width scrolling were confirmed. `git diff --check` passed.
-- **Outstanding:** Continue route work and repeat technical validation at final delivery.
+- **Implementation:** Milestones 1–7 are pushed; constructor comparison is verified and ready to push; race calendar is next.
+- **Verification:** Latest `npm run lint`, `npx tsc --noEmit`, `npm test` (4 files, 15 tests), and `npm run build` passed. Dashboard, driver and constructor standings/profiles/comparisons rendered with live data; selection constraints, range controls, completed-season state, round details, chart labels and phone-width scrolling were confirmed. `git diff --check` passed.
+- **Outstanding:** Push the scoped constructor comparison milestone; continue route work and repeat technical validation at final delivery.
 
 ## Milestone log
 
@@ -231,9 +231,16 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** Mercedes profile rendered at 390 px; driver contributions, pit-stop analysis and analyst prompt worked. Selecting Round 7 updated the summary; details expanded and scrolled inside the 307 px visible/640 px content region with no page overflow. Lint, TypeScript, 15 tests, production build and diff check passed.
 - **Delivery:** Commit `1e5270a` (`feat(frontend): improve constructor profile details`) pushed to `origin/frontend-redesign` on 12 Dec 2026.
 
-### Milestone 8 — Constructor comparison (in progress)
+### Milestone 8 — Constructor comparison responsive views (verified; push pending)
 
 - **Scope:** `/constructors/compare`, including unique team selection, head-to-head stats/charts and round results.
-- **Implementation:** Shared page heading and panels are in place; page-specific responsive review remains.
-- **Verification:** Baseline selected Mercedes and Ferrari; duplicate selection was disabled; summary metrics, three charts and round-by-round table rendered.
+- **Implementation:** Added picker group/pressed semantics and 40 px touch targets, a labeled 680 px keyboard-focusable results region, and sparser ticks when comparisons exceed 12 rounds.
+- **Verification:** Mercedes and Ferrari rendered with 23 rounds, metrics and three charts; duplicate selections were disabled. At 390 px all charts used eight spaced ticks, results scrolled inside a 341 px region, and the page had no horizontal overflow. Desktop layout reviewed at 1280 px. Lint, TypeScript, 15 tests, production build and diff check passed.
+- **Delivery:** Ready to commit and push after exact scope review.
+
+### Milestone 9 — Race calendar (in progress)
+
+- **Scope:** `/races`, including map selection, zoom, previous/next round, calendar selection, next race and result links.
+- **Implementation:** Shared heading and card styling are in place; map/list responsive review remains.
+- **Verification:** Baseline showed the 25-round calendar and map; Next race control changed selected round and weekend details.
 - **Delivery:** Not committed yet; push after scoped changes and verification.

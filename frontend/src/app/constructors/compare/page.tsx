@@ -59,7 +59,7 @@ function TeamPickerRow({
     onSelect: (name: string) => void;
 }) {
     return (
-        <div>
+        <div role='group' aria-label={label}>
             <h4 className='text-[10px] font-bold text-zinc-400 tracking-widest uppercase mb-2'>
                 {label}
             </h4>
@@ -70,9 +70,11 @@ function TeamPickerRow({
                     return (
                         <button
                             key={t.teamName}
+                            type='button'
                             disabled={isDisabled}
+                            aria-pressed={isSelected}
                             onClick={() => onSelect(t.teamName)}
-                            className={`min-h-9 px-2.5 py-1.5 text-[11px] font-medium rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap border ${
+                            className={`inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
                                 isSelected
                                     ? 'bg-zinc-800 text-zinc-100 font-bold border-zinc-700'
                                     : isDisabled
@@ -318,8 +320,13 @@ export default function ConstructorComparePage() {
                             </ChartSection>
                         </div>
 
-                        <div className='overflow-x-auto'>
-                            <table className='w-full min-w-140 text-left border-collapse text-sm'>
+                        <div
+                            className='overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#ff514a]'
+                            role='region'
+                            aria-label='Constructor comparison race results'
+                            tabIndex={0}
+                        >
+                            <table className='w-full min-w-[680px] border-collapse text-left text-sm'>
                                 <thead>
                                     <tr className={TABLE_THEAD_CLASS}>
                                         <th className='p-3 w-12 text-center'>Rd</th>

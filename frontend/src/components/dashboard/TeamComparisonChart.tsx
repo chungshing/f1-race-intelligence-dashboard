@@ -40,7 +40,7 @@ export function TeamComparisonChart<T extends { round: number; country: string }
                 <CartesianGrid stroke='#27272a' strokeDasharray='3 3' vertical={false} />
                 <XAxis
                     dataKey='round'
-                    interval={0}
+                    interval={data.length > 12 ? Math.ceil(data.length / 10) - 1 : 0}
                     stroke='#71717a'
                     tick={{ fontSize: 10, fill: '#a1a1aa' }}
                     tickFormatter={(round) => `R${round}`}
