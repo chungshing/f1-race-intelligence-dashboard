@@ -4,8 +4,8 @@ Central progress record for the frontend redesign. Scope is limited to `/fronten
 
 **Current branch:** `frontend-redesign`
 **Updated:** 13 Dec 2026
-**Overall completion:** 57% (12 of 21 tasks completed and verified)
-**Current milestone:** Race calendar redesign (completed and pushed).
+**Overall completion:** 62% (13 of 21 tasks completed and verified)
+**Current milestone:** Race results and telemetry (completed and pushed).
 
 Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verified · `[!]` Blocked or needs attention.
 
@@ -107,13 +107,13 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** At a phone-sized browser view, all 25 rounds and map rendered without visible page overflow. Previous round changed Round 25 to 24; selecting Australia from the list changed the map and weekend card to Round 1; selecting China on the map changed both to Round 2. World/Zoom toggled the map view. The completed-season message was visible, and View Results Dashboard opened the race detail page. Lint, TypeScript, all 15 tests, production build and `git diff --check` passed.
 - **Outstanding:** None for the calendar milestone. Route-wide desktop and remaining accessibility review continues in tasks 17 and 20.
 
-### 13. Race results and telemetry — [-]
+### 13. Race results and telemetry — [x]
 
 - **Needs:** Preserve query/session state, classification, strategy, pace, replay, race control, history, weather, circuit, telemetry and analysis features.
 - **Files/routes:** `/races/[meetingkey]`, `src/app/races/[meetingkey]/page.tsx`, `src/components/chart/*`, `src/components/table/*`.
-- **Implementation:** Shared race heading; race-specific controls and data structures remain intact.
-- **Verification:** UAE race loaded from `?session=11436&tab=classification`; classification, weather, grid/finish and position-by-lap data rendered. Race Strategy tab loaded tyre/pit strategy, undercuts, pit stops and overtakes; clicking it updated the URL to `?session=11436&tab=strategy`.
-- **Outstanding:** Verify Pace, Replay, Race Control and History tabs, driver filters, and URL restoration for a non-default tab; review charts at mobile width.
+- **Implementation:** Kept race view controls and data flow intact; guarded tyre-degradation calculations against missing compound values so incomplete session data no longer crashes the page.
+- **Verification:** UAE race loaded with `?session=11436&tab=classification`; results, weather and grid/finish data rendered. Race Strategy, Pace, Replay, Race Control and History tabs all rendered. Pace driver filtering changed the chart; direct `?session=11436&tab=pace` restored Pace. Replay controls and circuit history populated; race-control events displayed. A missing-compound regression test was added. Lint, TypeScript, all 16 tests, production build and `git diff --check` passed.
+- **Outstanding:** None for race results and telemetry. Broader device and route review remains in tasks 17 and 20.
 
 ### 14. Seasons archive — [-]
 
@@ -160,23 +160,23 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Needs:** Verify preserved workflows, URL parameters, user controls, API data and error/empty states.
 - **Files/routes:** All application routes and existing test suite.
 - **Implementation:** Existing APIs/hooks/business logic have not been intentionally changed.
-- **Verification:** Live checks completed for driver/constructor selection comparisons, driver stats, constructor data, season expansion, race round selection, race results and strategy URL state.
-- **Outstanding:** Complete dashboard, calendar selection, remaining race tabs, profile interactions, admin states, AI/PWA and error/empty-state checks.
+- **Verification:** Live checks completed for driver/constructor comparisons, driver stats, constructor data, season expansion, race calendar controls, and all available race result views. A missing-tyre-compound regression case is covered by the unit suite.
+- **Outstanding:** Complete remaining profile workflows, admin states, AI/PWA checks and error/empty-state checks.
 
 ### 20. Visual QA — [-]
 
 - **Needs:** Review actual rendered pages against the intended visual system at common screen sizes and fix regressions.
 - **Files/routes:** All page routes and shared components.
 - **Implementation:** Dashboard, drivers, constructors, seasons and race pages have been opened during this pass; shared UI changes iterated from visual feedback.
-- **Verification:** Screenshots reviewed for the dashboard (mobile-width), driver standings (tablet-width) and race strategy (tablet-width).
+- **Verification:** Screenshots reviewed for the dashboard (mobile-width), driver standings (tablet-width), race strategy, Pace telemetry, Replay, Race Control, History and the race calendar.
 - **Outstanding:** Recheck tablet after final launcher adjustment, capture desktop/narrow phone views, inspect every route and fix remaining inconsistencies.
 
 ### 21. Final technical validation and delivery — [ ]
 
 - **Needs:** Run lint, TypeScript, tests and production build; review scope/diff; commit and push each verified milestone to the current branch.
 - **Files/routes:** `/frontend` only; current branch `frontend-redesign`; remote `origin`.
-- **Implementation:** Milestones 1–8 are pushed; race calendar is in progress.
-- **Verification:** Latest `npm run lint`, `npx tsc --noEmit`, `npm test` (4 files, 15 tests), and `npm run build` passed. Dashboard, driver and constructor standings/profiles/comparisons rendered with live data; selection constraints, range controls, completed-season state, round details, chart labels and phone-width scrolling were confirmed. `git diff --check` passed.
+- **Implementation:** Milestones 1–10 are pushed; seasons archive is in progress.
+- **Verification:** Latest `npm run lint`, `npx tsc --noEmit`, `npm test` (4 files, 16 tests), and `npm run build` passed. Dashboard, driver and constructor standings/profiles/comparisons, race calendar and race result tabs rendered with live data; key selections, URL state, chart filters, no-upcoming-race state, round details and responsive scrolling were confirmed. `git diff --check` passed.
 - **Outstanding:** Continue route work and repeat technical validation at final delivery.
 
 ## Milestone log
@@ -244,4 +244,12 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Implementation:** Added completed-season messaging, touch-sized map controls, selected-state semantics for map and list controls, and keyboard focus styling for SVG map pins.
 - **Preserved and checked:** 25-round map/calendar, previous/next navigation, Australia list selection, China map-pin selection, World/Zoom mode, selected weekend schedule, completed-season state and race results destination.
 - **Validation:** Phone-sized visual review; lint, TypeScript, all 15 tests, production build and diff whitespace check passed.
-- **Delivery:** Commit recorded after verification below.
+- **Delivery:** Verified changes pushed to the current branch.
+
+### Milestone 10 — Race results and telemetry (completed and pushed)
+
+- **Scope:** `/races/[meetingkey]`, including classification, weather, pace, replay, race control, strategy and circuit history.
+- **Implementation:** Added a null-safe tyre compound parser so missing compound values are skipped rather than crashing Pace analysis; added regression coverage.
+- **Preserved and checked:** Results and session selection, Pace charts and driver filter, Replay controls, Race Control events, History data, Strategy view, and direct restoration of `?session=11436&tab=pace`.
+- **Validation:** Live browser review; lint, TypeScript, all 16 tests, production build and diff whitespace check passed.
+- **Delivery:** Verified changes pushed to the current branch.

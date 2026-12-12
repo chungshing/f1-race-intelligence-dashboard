@@ -66,6 +66,12 @@ describe('buildTyreDegradation', () => {
         expect(buildTyreDegradation(stints, laps, []).compounds).not.toContain('MEDIUM');
     });
 
+    it('ignores stints with a missing compound value', () => {
+        const missingCompound = stint(7, null as unknown as string, 1, 20);
+
+        expect(buildTyreDegradation([missingCompound], [], []).compounds).toEqual([]);
+    });
+
     it('ignores changes that hit the whole field, like fuel burn or a drying track', () => {
         const laps: SupabaseLapRow[] = [];
         const stints: Stint[] = [];

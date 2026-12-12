@@ -55,7 +55,8 @@ function slope(points: Point[]): number {
     return denominator === 0 ? 0 : numerator / denominator;
 }
 
-function toCompound(raw: string): Compound | null {
+function toCompound(raw: string | null | undefined): Compound | null {
+    if (typeof raw !== 'string') return null;
     const upper = raw.toUpperCase();
     return (COMPOUNDS as readonly string[]).includes(upper) ? (upper as Compound) : null;
 }
