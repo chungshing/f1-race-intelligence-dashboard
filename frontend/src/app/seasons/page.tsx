@@ -97,8 +97,11 @@ function SeasonRow({
     return (
         <div className='border-b border-zinc-900 last:border-b-0'>
             <button
+                type='button'
                 onClick={onToggle}
                 aria-expanded={isOpen}
+                aria-controls={`season-${champion.season}-standings`}
+                id={`season-${champion.season}-toggle`}
                 className='grid w-full grid-cols-[3.5rem_1fr_auto] items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-900/40'
             >
                 <span className='font-mono text-sm font-bold text-zinc-300'>{champion.season}</span>
@@ -136,7 +139,15 @@ function SeasonRow({
                 </span>
             </button>
 
-            {isOpen && <SeasonDetail season={champion.season} provisional={champion.provisional} />}
+            {isOpen && (
+                <div
+                    id={`season-${champion.season}-standings`}
+                    role='region'
+                    aria-labelledby={`season-${champion.season}-toggle`}
+                >
+                    <SeasonDetail season={champion.season} provisional={champion.provisional} />
+                </div>
+            )}
         </div>
     );
 }
@@ -161,18 +172,19 @@ export default function SeasonsPage() {
     return (
         <AppLayout>
             <div className='space-y-6'>
-                <PageHeading eyebrow='Archive' title='Seasons' description='World champions since 1950. Open a season for its final standings.' />
+                <PageHeading eyebrow='Archive' title='Seasons' description='World champions since 1950. Open any season for its final or current standings.' />
 
                 <div className='flex flex-wrap gap-1.5'>
                     {decades.map((d) => (
                         <button
                             key={d}
+                            type='button'
                             onClick={() => {
                                 setDecade(d);
                                 setOpenSeason(null);
                             }}
                             aria-pressed={decade === d}
-                            className={`min-h-9 rounded-lg border px-3 text-xs font-bold transition-colors ${
+                            className={`min-h-10 rounded-lg border px-3 text-xs font-bold transition-colors ${
                                 decade === d
                                     ? 'border-zinc-700 bg-zinc-800 text-zinc-100'
                                     : 'border-zinc-800 text-zinc-400 hover:bg-zinc-900/50 hover:text-zinc-200'
