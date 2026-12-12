@@ -5,7 +5,7 @@ Central progress record for the frontend redesign. Scope is limited to `/fronten
 **Current branch:** `frontend-redesign`
 **Updated:** 12 Dec 2026
 **Overall completion:** 29% (6 of 21 tasks completed and verified)
-**Current milestone:** Driver standings and responsive table treatment (verified; push pending).
+**Current milestone:** Driver profile redesign (in progress).
 
 Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verified · `[!]` Blocked or needs attention.
 
@@ -175,9 +175,9 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 
 - **Needs:** Run lint, TypeScript, tests and production build; review scope/diff; commit and push each verified milestone to the current branch.
 - **Files/routes:** `/frontend` only; current branch `frontend-redesign`; remote `origin`.
-- **Implementation:** Milestones 1 and 2 are pushed; the driver standings milestone is verified and ready to push.
+- **Implementation:** Milestones 1–3 are pushed; the driver profile milestone is in progress.
 - **Verification:** Latest `npm run lint`, `npx tsc --noEmit`, `npm test` (4 files, 15 tests), and `npm run build` passed. Dashboard and driver standings rendered with live data; dashboard interactions, completed-season state and 390 px table scrolling were confirmed. `git diff --check` passed.
-- **Outstanding:** Push the scoped driver standings milestone; repeat technical validation at final delivery.
+- **Outstanding:** Continue with driver profile redesign and repeat technical validation at final delivery.
 
 ## Milestone log
 
@@ -194,11 +194,18 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Scope:** `/`, including the live race recap, standings selector, championship cards, progression chart and the no-upcoming-race state.
 - **Implementation:** Added a distinct completed-season card and calendar link in place of the indefinite loading skeleton.
 - **Verification:** Live dashboard data, standings toggle, active-category standings link, championship summary, points chart and completed-season state confirmed. Lint, TypeScript, tests, production build and diff check passed.
-- **Delivery:** Ready to commit and push after exact scope review.
+- **Delivery:** Commit `048ced2` (`fix(frontend): handle completed season on dashboard`) pushed to `origin/frontend-redesign` on 12 Dec 2026.
 
-### Milestone 3 — Driver standings and responsive table treatment (verified; push pending)
+### Milestone 3 — Driver standings and responsive table treatment (completed and pushed)
 
 - **Scope:** `/drivers` standings/results/stats tabs and the shared driver/constructor standings tables.
 - **Implementation:** Added keyboard-focusable named table regions, focus rings and minimum table widths for narrow-screen horizontal scrolling.
 - **Verification:** Live standings, Season Results and Season Stats views rendered; a profile link opened the driver profile. At 390 px, driver and constructor regions scrolled horizontally while preserving their 700 px and 560 px table widths. Lint, TypeScript, 15 tests, production build and diff check passed.
-- **Delivery:** Ready to commit and push after exact scope review.
+- **Delivery:** Commit `e0ec879` (`feat(frontend): improve responsive standings tables`) pushed to `origin/frontend-redesign` on 12 Dec 2026.
+
+### Milestone 4 — Driver profile (in progress)
+
+- **Scope:** `/drivers/[number]`, including career/current stats, teammate comparison, round details, tyre use and analyst prompt.
+- **Implementation:** Shared design foundation is in place; page-specific hierarchy and responsive review remain.
+- **Verification:** Kimi Antonelli profile route was reached from the standings row; profile panels were inspected during baseline review.
+- **Delivery:** Not committed yet; push after scoped changes and verification.
