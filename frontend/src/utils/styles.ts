@@ -6,10 +6,10 @@ export const getPositionColor = (position: number): string => {
 };
 
 export const TABLE_CONTAINER_CLASS =
-    'border border-zinc-800 rounded-xl overflow-x-auto bg-linear-to-b from-zinc-900 to-zinc-950';
+    'overflow-x-auto rounded-lg border border-white/[0.09] bg-[#101317]';
 
 export const TABLE_THEAD_CLASS =
-    'border-b border-zinc-800 bg-zinc-900/40 text-xs font-semibold tracking-wider text-zinc-400 uppercase';
+    'border-b border-white/[0.08] bg-[#15191e] text-[11px] font-semibold tracking-wide text-zinc-400';
 
 export const SCROLL_PANEL_CLASS =
     'overflow-x-auto md:max-h-[38rem] md:overflow-y-auto scrollbar-thin scrollbar-thumb-zinc-800 scrollbar-track-transparent md:[&_thead_th]:sticky md:[&_thead_th]:top-0 md:[&_thead_th]:z-10 md:[&_thead_th]:bg-zinc-900';

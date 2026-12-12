@@ -2,7 +2,7 @@ import { TABLE_CONTAINER_CLASS } from '@/utils/styles';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-// One look for every panel: same border, background, header strip and spacing.
+// Shared panel treatment for analytics, tables, and race weekend content.
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
     return <div className={`${TABLE_CONTAINER_CLASS} ${className}`}>{children}</div>;
@@ -19,14 +19,14 @@ interface CardHeaderProps {
 
 export function CardHeader({ title, icon: Icon, subtitle, right }: CardHeaderProps) {
     return (
-        <div className='p-4 pl-5 min-h-16.5 border-b border-zinc-900 bg-zinc-900/20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2'>
+        <div className='flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-white/[0.07] px-4 py-3 sm:px-5'>
             <div className='flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0'>
                 {Icon && <Icon className='w-4 h-4 text-zinc-400 shrink-0' />}
-                <h3 className='text-xs font-bold text-zinc-400 uppercase tracking-widest'>
+                <h3 className='text-sm font-semibold tracking-tight text-zinc-100'>
                     {title}
                 </h3>
                 {subtitle && (
-                    <span className='text-[10px] font-medium text-zinc-400'>{subtitle}</span>
+                    <span className='text-xs text-zinc-500'>{subtitle}</span>
                 )}
             </div>
             {right}
@@ -37,7 +37,7 @@ export function CardHeader({ title, icon: Icon, subtitle, right }: CardHeaderPro
 /** Small uppercase label for the right side of a CardHeader */
 export function CardMeta({ children }: { children: ReactNode }) {
     return (
-        <span className='text-[10px] text-zinc-400 font-medium uppercase tracking-wider'>
+        <span className='text-[11px] font-medium text-zinc-500'>
             {children}
         </span>
     );

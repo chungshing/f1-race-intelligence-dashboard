@@ -1,0 +1,189 @@
+# F1 Pitwall Frontend Redesign Progress
+
+Central progress record for the frontend redesign. Scope is limited to `/frontend`.
+
+**Current branch:** `frontend-redesign`
+**Updated:** 12 Dec 2026
+**Overall completion:** 19% (4 of 21 tasks completed and verified)
+**Current milestone:** Shared design foundation and app shell. Implementation, verification and scope review are complete; pending commit and push.
+
+Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verified · `[!]` Blocked or needs attention.
+
+## Progress checklist
+
+### 1. Initial codebase inspection and baseline — [x]
+
+- **Needs:** Understand framework, dependencies, hooks, styling, API boundaries, scripts, PWA, layouts and current quality checks.
+- **Files/routes:** `package.json`, `src/app`, `src/components`, `src/hooks`, `src/lib`, `src/proxy.ts`, `src/app/providers.tsx`, `src/components/pwa`.
+- **Implementation:** Inspected the Next.js 16 / React 19 / TypeScript app, React Query persistence, API proxy routes and service-worker setup.
+- **Verification:** Baseline ESLint, TypeScript, and Vitest passed (4 files, 15 tests). Initial production build exposed Google Fonts network dependence; removing it was included in this milestone, and the production build then passed.
+- **Outstanding:** None for the initial inspection. Later changes still need final checks.
+
+### 2. Routes and feature inventory — [x]
+
+- **Needs:** Record each page and important user workflow before redesign.
+- **Files/routes:** `/`, `/drivers`, `/drivers/[number]`, `/drivers/compare`, `/constructors`, `/constructors/[teamname]`, `/constructors/compare`, `/races`, `/races/[meetingkey]`, `/seasons`, `/admin/sync`; shared navigation, analyst chat, API proxy, React Query cache and PWA.
+- **Implementation:** Route and feature inventory is represented by the tasks below. Existing detail views include comparison, career and season results, race sessions, classification, strategy, pace, replay, race control, history, weather, and telemetry.
+- **Verification:** All 11 page route patterns found in source; dashboard, profiles, comparisons, calendar, seasons and race results/strategy have been opened with live data during the current pass.
+- **Outstanding:** Complete every interaction-level regression listed below; not all route features have been exercised yet.
+
+### 3. Design system and shared UI — [x]
+
+- **Needs:** Establish a restrained motorsport palette, shared typography, surfaces, headings, focus and motion behaviour.
+- **Files/routes:** `src/app/globals.css`, `src/app/layout.tsx`, `src/components/ui/Card.tsx`, `src/components/ui/PageHeading.tsx`, `src/components/ui/SegmentedControl.tsx`, `src/components/ui/TabBar.tsx`, `src/utils/styles.ts`.
+- **Implementation:** Added dark neutral design tokens with red accents, consistent page headings and panel/table treatment, focus-visible styles, reduced-motion support, and a local system font stack.
+- **Verification:** Production build passed; rendered dashboard, standings, race detail and strategy screens reviewed. Shared headings visible on dashboard, standings, comparisons, archive and race detail.
+- **Outstanding:** Continue visual consistency review while redesigning the remaining pages.
+
+### 4. Navigation and application shell — [x]
+
+- **Needs:** Align brand, desktop/tablet/mobile navigation, page frame, footer, clock and persistent chat placement.
+- **Files/routes:** `src/components/layout/AppLayout.tsx`, `Topbar.tsx`, `MobileNav.tsx`, `Footer.tsx`, `src/components/chat/ChatWidget.tsx`.
+- **Implementation:** Reworked the brand and nav treatment, moved the desktop nav to the wide-screen breakpoint, set mobile/tablet bottom-nav behaviour, aligned content spacing and footer, and positioned the analyst launcher above the bottom nav.
+- **Verification:** Mobile-width and tablet-width browser views checked; route-active styling observed on Drivers and Races. No page-level horizontal scrollbar after breakpoint adjustment. Analyst launcher clears bottom navigation. Browser screenshot captured at approximately 754 px viewport width.
+- **Outstanding:** Check a wide desktop viewport after page work is complete.
+
+### 5. Dashboard redesign — [-]
+
+- **Needs:** Review overview hierarchy, standings toggle, race recap, championship summary, next race and progression chart.
+- **Files/routes:** `src/app/page.tsx`, `src/components/dashboard/*`, `src/components/table/DriverTable.tsx`, `TeamTable.tsx`, `RaceWeekendCard.tsx`.
+- **Implementation:** Replaced the page title treatment and adopted shared panels; existing dashboard layout remains in place pending the page-specific pass.
+- **Verification:** Dashboard rendered with live 2026 data; race recap, standings, championship and chart were visible.
+- **Outstanding:** Test driver/constructor toggle, standings links and next-race navigation; refine layout and mobile content spacing.
+
+### 6. Driver standings page — [-]
+
+- **Needs:** Redesign standings, results matrix and stats views while preserving profile navigation and controls.
+- **Files/routes:** `/drivers`, `src/app/drivers/page.tsx`, `src/components/table/DriverTable.tsx`, `src/components/dashboard/ResultsMatrix.tsx`, `PoleStatsCard.tsx`, `PlacesGainedCard.tsx`.
+- **Implementation:** Added the shared heading; retained standings/results/stats tabs and data presentation.
+- **Verification:** Standings populated, Season Stats tab interaction worked, and pole/place-gain data rendered.
+- **Outstanding:** Verify Season Results tab, row-to-profile navigation, and narrow-screen table scrolling; complete page-specific design review.
+
+### 7. Driver profile — [-]
+
+- **Needs:** Improve profile hierarchy while preserving career, current stats, teammate H2H, season round details, tyre use and analyst prompt.
+- **Files/routes:** `/drivers/[number]`, `src/app/drivers/[number]/page.tsx`, related dashboard components and `useDriverProfile`.
+- **Implementation:** Unified stat-surface styling; existing profile features retained.
+- **Verification:** Kimi Antonelli profile rendered with career/current stats, teammate comparison, season-round controls, tyre usage and analyst prompt.
+- **Outstanding:** Exercise round-detail expansion and analyst prompt; inspect mobile layout.
+
+### 8. Driver comparison — [-]
+
+- **Needs:** Preserve driver selection, unique pair constraint, career metrics, cumulative chart and race-by-race results.
+- **Files/routes:** `/drivers/compare`, `src/app/drivers/compare/page.tsx`, comparison hooks and charts.
+- **Implementation:** Applied shared page heading/panels; comparison controls retained.
+- **Verification:** Selected Kimi Antonelli and Max Verstappen; duplicate selection disabled, comparison data, chart and round table rendered.
+- **Outstanding:** Complete visual review at phone/tablet widths.
+
+### 9. Constructor standings page — [-]
+
+- **Needs:** Preserve constructor standings, qualifying pace range and teammate battles.
+- **Files/routes:** `/constructors`, `src/app/constructors/page.tsx`, `TeamTable.tsx`, `QualiPaceCard.tsx`, `TeammateBattles.tsx`.
+- **Implementation:** Added shared heading and adopted common surface styling.
+- **Verification:** Live constructor table, qualifying pace range control and teammate battles rendered.
+- **Outstanding:** Verify team profile navigation and Last 5 qualifying control; finish visual review.
+
+### 10. Constructor profile — [-]
+
+- **Needs:** Preserve team stats, driver contribution, season results, pit-stop analysis and analyst prompt.
+- **Files/routes:** `/constructors/[teamname]`, `src/app/constructors/[teamname]/page.tsx`, profile hooks and dashboard components.
+- **Implementation:** Unified stat-surface styling; underlying profile features retained.
+- **Verification:** Mercedes profile showed driver links, points contribution, season round controls and pit-stop analysis.
+- **Outstanding:** Exercise season round details and inspect responsive layout.
+
+### 11. Constructor comparison — [-]
+
+- **Needs:** Preserve team selection, head-to-head stats/charts and round results.
+- **Files/routes:** `/constructors/compare`, `src/app/constructors/compare/page.tsx`, comparison hooks and charts.
+- **Implementation:** Applied shared page heading/panels; comparison controls retained.
+- **Verification:** Selected Mercedes and Ferrari; duplicate selection disabled; summary metrics, three charts and race-by-race table rendered.
+- **Outstanding:** Complete visual review at phone/tablet widths.
+
+### 12. Race calendar — [-]
+
+- **Needs:** Preserve map selection, zoom, previous/next round, calendar selection, next race and result links.
+- **Files/routes:** `/races`, `src/app/races/page.tsx`, `SeasonMap.tsx`, `SeasonList.tsx`, `RaceWeekendCard.tsx`.
+- **Implementation:** Added shared heading and common card treatment.
+- **Verification:** 25-round calendar and map loaded; Next race control changed selected round and corresponding weekend details.
+- **Outstanding:** Test map pin and list selection, world/zoom control, and race results link; review no-upcoming-race state.
+
+### 13. Race results and telemetry — [-]
+
+- **Needs:** Preserve query/session state, classification, strategy, pace, replay, race control, history, weather, circuit, telemetry and analysis features.
+- **Files/routes:** `/races/[meetingkey]`, `src/app/races/[meetingkey]/page.tsx`, `src/components/chart/*`, `src/components/table/*`.
+- **Implementation:** Shared race heading; race-specific controls and data structures remain intact.
+- **Verification:** UAE race loaded from `?session=11436&tab=classification`; classification, weather, grid/finish and position-by-lap data rendered. Race Strategy tab loaded tyre/pit strategy, undercuts, pit stops and overtakes; clicking it updated the URL to `?session=11436&tab=strategy`.
+- **Outstanding:** Verify Pace, Replay, Race Control and History tabs, driver filters, and URL restoration for a non-default tab; review charts at mobile width.
+
+### 14. Seasons archive — [-]
+
+- **Needs:** Preserve decade filters, champions and expandable historical driver/constructor standings.
+- **Files/routes:** `/seasons`, `src/app/seasons/page.tsx`, season hooks and history API proxy.
+- **Implementation:** Applied shared archive heading and common table surface.
+- **Verification:** Champions loaded; expanding 2025 rendered final driver and constructor standings.
+- **Outstanding:** Exercise decade filter and provisional/current-season state; review narrow-screen list.
+
+### 15. Admin sync tools — [ ]
+
+- **Needs:** Preserve manual sync, meeting backfill and cache invalidation.
+- **Files/routes:** `/admin/sync`, `src/app/admin/sync/page.tsx`, same-origin `/api/sync` and `/api/backfill` proxies.
+- **Implementation:** Shared heading added. Do not invoke mutating sync/backfill during visual checks.
+- **Verification:** Production build only; admin page/interactions not yet reviewed live.
+- **Outstanding:** Inspect form states and error/success presentation without starting a backend sync.
+
+### 16. Analyst chat, API integrations and PWA — [ ]
+
+- **Needs:** Preserve analyst chat, prefilled prompts, Markdown, message reset, API calls, query cache, service worker and install metadata.
+- **Files/routes:** `src/components/chat/*`, `src/app/api/*`, `src/app/providers.tsx`, `src/components/pwa/RegisterServiceWorker.tsx`, `src/app/manifest.ts`.
+- **Implementation:** Chat launcher placement updated; no API, cache or PWA business logic changed.
+- **Verification:** Analyst affordance present on rendered profile/race pages; integration flows not yet exercised.
+- **Outstanding:** Check open/close, prefilled prompt, reset and safe non-sensitive chat request; verify production service-worker registration and PWA metadata.
+
+### 17. Responsive design and accessibility — [-]
+
+- **Needs:** Check phone/tablet/desktop layouts, overflow, keyboard/focus, semantic headings, touch targets and reduced-motion behaviour.
+- **Files/routes:** Shared layout/navigation, `globals.css`, all route components and charts/tables.
+- **Implementation:** Added focus-visible outline and reduced-motion handling; navigation now adapts at `lg`.
+- **Verification:** Tablet viewport visually reviewed; horizontal page overflow fixed at that width; active navigation and tab controls are accessible in the browser tree.
+- **Outstanding:** Test a narrow phone, wide desktop, keyboard flow and remaining route-specific overflow.
+
+### 18. Code cleanup and performance — [-]
+
+- **Needs:** Remove only demonstrably unnecessary code, reduce duplication and measure any performance claim.
+- **Files/routes:** Frontend components, CSS, fonts and assets.
+- **Implementation:** Centralized panel/table treatment and heading; removed two remote Google font requests in favour of the system font stack. No dependency removed.
+- **Verification:** Production build passed after font removal; the later breakpoint and launcher CSS compiled in the live app. No bundle-size or runtime performance measurement taken.
+- **Outstanding:** Review oversized page/components and dead styling after route redesigns; do not claim bundle/runtime gains without measurement.
+
+### 19. Functional regression testing — [-]
+
+- **Needs:** Verify preserved workflows, URL parameters, user controls, API data and error/empty states.
+- **Files/routes:** All application routes and existing test suite.
+- **Implementation:** Existing APIs/hooks/business logic have not been intentionally changed.
+- **Verification:** Live checks completed for driver/constructor selection comparisons, driver stats, constructor data, season expansion, race round selection, race results and strategy URL state.
+- **Outstanding:** Complete dashboard, calendar selection, remaining race tabs, profile interactions, admin states, AI/PWA and error/empty-state checks.
+
+### 20. Visual QA — [-]
+
+- **Needs:** Review actual rendered pages against the intended visual system at common screen sizes and fix regressions.
+- **Files/routes:** All page routes and shared components.
+- **Implementation:** Dashboard, drivers, constructors, seasons and race pages have been opened during this pass; shared UI changes iterated from visual feedback.
+- **Verification:** Screenshots reviewed for the dashboard (mobile-width), driver standings (tablet-width) and race strategy (tablet-width).
+- **Outstanding:** Recheck tablet after final launcher adjustment, capture desktop/narrow phone views, inspect every route and fix remaining inconsistencies.
+
+### 21. Final technical validation and delivery — [ ]
+
+- **Needs:** Run lint, TypeScript, tests and production build; review scope/diff; commit and push each verified milestone to the current branch.
+- **Files/routes:** `/frontend` only; current branch `frontend-redesign`; remote `origin`.
+- **Implementation:** First milestone is ready for final checks and commit/push.
+- **Verification:** `npm run lint` passed; `npx tsc --noEmit` passed; `npm test` passed (4 files, 15 tests); `npm run build` passed after removing the Google Fonts fetch. The final responsive CSS compiled and rendered in the live dev server. `git diff --check` passed.
+- **Outstanding:** Inspect exact staged paths, commit and push this milestone. Re-run the production build at final delivery.
+
+## Milestone log
+
+### Milestone 1 — Shared design foundation and app shell (in progress until pushed)
+
+- **Changed:** Design tokens, typography fallback, shared cards/tables/tabs/headings, application frame, top and bottom nav, footer, and analyst launcher spacing; consistent page heading applied to dashboard, standings, compare, calendar, season archive, admin and race detail routes.
+- **Preserved and checked:** Existing API/data logic untouched. Dashboard data rendered; standings tabs and comparison pickers worked; active navigation reflected route; race result/strategy views loaded and strategy query state persisted.
+- **Validation:** Production build passed; current lint and TypeScript passed; 15 tests passed; diff whitespace check passed. Tablet layout reviewed after breakpoint/launcher changes; no horizontal page overflow after breakpoint adjustment.
+- **Remaining:** Commit/push after final lint/TypeScript/tests and exact staging review. Page-specific redesign and broader regression remain separate tasks.

@@ -21,6 +21,7 @@ import { getNextRaceWeekend } from '@/utils/race';
 import { TrendingUp } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import { PageHeading } from '@/components/ui/PageHeading';
 
 type TabType = 'drivers' | 'constructors';
 
@@ -98,15 +99,7 @@ export default function Home() {
     return (
         <AppLayout>
             <div className='space-y-6 text-zinc-100'>
-                {/* Header */}
-                <div className='flex items-center justify-between border-b border-zinc-800/40 pb-4'>
-                    <div>
-                        <h1 className='text-2xl font-bold text-zinc-100'>Command Hub</h1>
-                        <p className='text-xs text-zinc-400 mt-1'>
-                            Season telemetry and championship standings overview.
-                        </p>
-                    </div>
-                </div>
+                <PageHeading eyebrow='Race intelligence' title='Season Overview' description='Championship standings, race form and the next weekend at a glance.' />
 
                 <div className='grid grid-cols-1 lg:grid-cols-3 gap-6 items-start'>
                     {/* Left: last race, then standings */}

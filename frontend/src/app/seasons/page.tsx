@@ -8,6 +8,7 @@ import { historicTeamColor } from '@/utils/historicTeamColors';
 import { TABLE_CONTAINER_CLASS } from '@/utils/styles';
 import { ChevronDown, Crown } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { PageHeading } from '@/components/ui/PageHeading';
 
 const GOLD = '#fbbf24';
 
@@ -160,14 +161,7 @@ export default function SeasonsPage() {
     return (
         <AppLayout>
             <div className='space-y-6'>
-                <div className='relative pl-4 before:absolute before:left-0 before:top-1 before:bottom-1 before:w-1 before:bg-amber-400 before:rounded-full'>
-                    <h1 className='text-2xl font-black uppercase tracking-tight text-white'>
-                        Seasons
-                    </h1>
-                    <p className='mt-0.5 text-xs text-zinc-400'>
-                        World champions since 1950. Open a season for its final standings.
-                    </p>
-                </div>
+                <PageHeading eyebrow='Archive' title='Seasons' description='World champions since 1950. Open a season for its final standings.' />
 
                 <div className='flex flex-wrap gap-1.5'>
                     {decades.map((d) => (

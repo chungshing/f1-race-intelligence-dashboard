@@ -37,6 +37,7 @@ import { parseJsonField } from '@/utils/form';
 import { findGridRacePairs, isGridRaceSession, pickGridRacePair } from '@/utils/gridVsRace';
 import { buildRaceSummary } from '@/utils/raceSummary';
 import { use, useEffect, useMemo, useRef, useState } from 'react';
+import { PageHeading } from '@/components/ui/PageHeading';
 
 type ActiveTab = 'classification' | 'strategy' | 'pace' | 'replay' | 'racecontrol' | 'history';
 
@@ -195,19 +196,9 @@ export default function RacePage({ params }: { params: Promise<{ meetingkey: str
     return (
         <AppLayout>
             <div className='space-y-6'>
-                <div className='flex flex-wrap items-end justify-between gap-3'>
-                    <div className='relative pl-5 before:absolute before:left-0 before:top-1 before:bottom-1 before:w-1 before:bg-red-500 before:rounded-full'>
-                        <span className='text-[10px] font-bold text-red-500 tracking-widest uppercase'>
-                            Grand Prix Results
-                        </span>
-                        <h1 className='text-3xl sm:text-4xl font-black text-white tracking-tight mt-0.5'>
-                            {countryName}
-                        </h1>
-                    </div>
-                    <AskAnalystButton
+                <PageHeading eyebrow='Grand Prix results' title={countryName} description={circuit || 'Race weekend analysis, results and telemetry.'} actions={<AskAnalystButton
                         question={`Walk me through the ${countryName} Grand Prix${circuit ? ` at ${circuit}` : ''}: who won and why?`}
-                    />
-                </div>
+                    />} />
 
                 {/* Session Select Bar */}
                 <div className='bg-zinc-950/60 border border-zinc-800/60 rounded-xl p-1 backdrop-blur-md shadow-inner'>

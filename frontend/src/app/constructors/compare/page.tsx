@@ -9,6 +9,7 @@ import { formatHexColor } from '@/utils/sessions';
 import { getPositionColor, TABLE_CONTAINER_CLASS, TABLE_THEAD_CLASS } from '@/utils/styles';
 import Link from 'next/link';
 import { useState } from 'react';
+import { PageHeading } from '@/components/ui/PageHeading';
 
 const PLACEHOLDER_TEAMS = new Set(['', 'Unknown']);
 
@@ -160,12 +161,7 @@ export default function ConstructorComparePage() {
     return (
         <AppLayout>
             <div className='space-y-6'>
-                <div className='mb-2 border-b border-zinc-800/40 pb-4'>
-                    <h1 className='text-2xl font-bold text-zinc-100'>Constructor Comparison</h1>
-                    <p className='text-xs text-zinc-400 mt-1'>
-                        Pick any two teams to compare their season head-to-head.
-                    </p>
-                </div>
+                <PageHeading eyebrow='Head to head' title='Constructor Comparison' description='Choose two teams to compare points, qualifying, pit lane times and race results.' />
 
                 {error && <p className='text-sm text-red-400'>{error}</p>}
 

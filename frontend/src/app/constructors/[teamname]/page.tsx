@@ -13,7 +13,7 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { ConstructorPitStops } from '@/components/dashboard/ConstructorPitStops';
 import { AskAnalystButton } from '@/components/chat/AskAnalystButton';
 
-const STAT_CARD = 'rounded-xl border border-zinc-800/80 bg-zinc-900/40 p-3.5';
+const STAT_CARD = 'rounded-md border border-white/[0.09] bg-[#101317] p-3.5';
 const STAT_LABEL = 'text-[10px] font-bold uppercase tracking-wider text-zinc-400';
 const STAT_VALUE = 'mt-1 font-mono text-3xl font-bold text-zinc-100';
 

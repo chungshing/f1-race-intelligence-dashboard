@@ -11,6 +11,7 @@ import { useStandings, useTeamStandings } from '@/hooks/useStandings';
 import { getChronologicalMeetingOrder } from '@/lib/racePoints';
 import Link from 'next/link';
 import { useMemo } from 'react';
+import { PageHeading } from '@/components/ui/PageHeading';
 
 export default function ConstructorsPage() {
     usePageTitle('Constructors');
@@ -24,22 +25,12 @@ export default function ConstructorsPage() {
 
     return (
         <AppLayout>
-            <div className='flex items-center justify-between mb-6'>
-                <div className='relative pl-5 before:absolute before:left-0 before:top-1 before:bottom-1 before:w-1 before:bg-red-500 before:rounded-full'>
-                    <span className='text-[10px] font-bold text-red-500 tracking-widest uppercase'>
-                        Season Standings
-                    </span>
-                    <h1 className='text-3xl font-black text-white tracking-tight mt-0.5'>
-                        Constructor Standings
-                    </h1>
-                </div>
-                <Link
+            <PageHeading eyebrow='Championship' title='Constructor Standings' description='Team points, qualifying pace and intra-team battles.' actions={<Link
                     href='/constructors/compare'
-                    className='text-xs font-bold px-3 py-2 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-200 rounded-lg transition-colors whitespace-nowrap'
+                    className='rounded-md border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-xs font-semibold text-zinc-200 transition-colors hover:bg-white/[0.08]'
                 >
                     Compare Constructors
-                </Link>
-            </div>
+                </Link>} />
             {loading ? (
                 <div className='h-96 bg-zinc-900/40 border border-zinc-800/50 rounded-xl animate-pulse' />
             ) : (

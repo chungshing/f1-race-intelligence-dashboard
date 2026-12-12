@@ -44,7 +44,7 @@ export function TabBar<T extends string>({
         <div
             role='tablist'
             aria-label={label}
-            className={`flex space-x-6 border-b border-zinc-800/80 text-xs font-bold uppercase tracking-wider pb-px overflow-x-auto scrollbar-none ${className}`}
+            className={`flex gap-5 overflow-x-auto border-b border-white/[0.08] pb-px text-sm font-medium scrollbar-none sm:gap-7 ${className}`}
         >
             {tabs.map((tab, index) => {
                 const selected = tab.key === active;
@@ -62,10 +62,10 @@ export function TabBar<T extends string>({
                         tabIndex={selected ? 0 : -1}
                         onClick={() => onChange(tab.key)}
                         onKeyDown={(event) => handleKeyDown(event, index)}
-                        className={`pb-3 whitespace-nowrap transition-colors ${
+                        className={`min-h-11 whitespace-nowrap border-b-2 px-0.5 transition-colors ${
                             selected
-                                ? 'text-red-500 border-b-2 border-red-500 font-black'
-                                : 'text-zinc-400 hover:text-zinc-200'
+                                ? 'border-[#e10600] text-white'
+                                : 'border-transparent text-zinc-500 hover:text-zinc-200'
                         }`}
                     >
                         {tab.label}

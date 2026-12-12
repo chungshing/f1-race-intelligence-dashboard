@@ -3,6 +3,7 @@
 import AppLayout from '@/components/layout/AppLayout';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { PageHeading } from '@/components/ui/PageHeading';
 
 export default function AdminSyncPage() {
     const queryClient = useQueryClient();
@@ -70,12 +71,7 @@ export default function AdminSyncPage() {
     return (
         <AppLayout>
             <div className='space-y-5 text-zinc-100'>
-                <div className='mb-5 border-b border-zinc-800/40 pb-4'>
-                    <h1 className='text-2xl font-bold text-zinc-100'>Admin — Sync</h1>
-                    <p className='text-xs text-zinc-400 mt-1'>
-                        Manual pipeline trigger. Use only if the scheduled sync has failed.
-                    </p>
-                </div>
+                <PageHeading eyebrow='Operations' title='Data Sync' description='Manual pipeline controls and cached data management.' />
 
                 <button
                     onClick={handleManualSync}

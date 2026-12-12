@@ -10,6 +10,7 @@ import { useRaceWeekends } from '@/hooks/useRaceWeekends';
 import { getNextRaceWeekend } from '@/utils/race';
 import { ChevronLeft, ChevronRight, Globe, Map as MapIcon, ZoomIn } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
+import { PageHeading } from '@/components/ui/PageHeading';
 
 export default function RacesPage() {
     usePageTitle('Races');
@@ -107,11 +108,7 @@ export default function RacesPage() {
             <RaceWeekendCard variant='sticky' data={nextRace} />
 
             <div className='space-y-6'>
-                <div className='relative pl-4 before:absolute before:left-0 before:top-1 before:bottom-1 before:w-1 before:bg-blue-500 before:rounded-full'>
-                    <h1 className='text-2xl font-black text-white tracking-tight uppercase'>
-                        Race Calendar
-                    </h1>
-                </div>
+                <PageHeading eyebrow='Season schedule' title='Race Calendar' description='Explore the calendar by circuit, date and championship round.' />
 
                 <div
                     ref={mapRef}

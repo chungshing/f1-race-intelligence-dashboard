@@ -11,6 +11,7 @@ import { getPositionColor, TABLE_CONTAINER_CLASS, TABLE_THEAD_CLASS } from '@/ut
 import NextImage from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
+import { PageHeading } from '@/components/ui/PageHeading';
 
 function formatPosition(position: number | null, status: PositionStatus | null): string {
     if (status) return status;
@@ -83,12 +84,7 @@ export default function DriverComparePage() {
     return (
         <AppLayout>
             <div className='space-y-6'>
-                <div className='mb-2 border-b border-zinc-800/40 pb-4'>
-                    <h1 className='text-2xl font-bold text-zinc-100'>Driver Comparison</h1>
-                    <p className='text-xs text-zinc-400 mt-1'>
-                        Pick any two drivers to compare their season head-to-head.
-                    </p>
-                </div>
+                <PageHeading eyebrow='Head to head' title='Driver Comparison' description='Choose two drivers to compare form, pace, results and season totals.' />
 
                 {loading ? (
                     <div className='h-24 bg-zinc-900/40 border border-zinc-800/50 rounded-xl animate-pulse' />

@@ -10,7 +10,7 @@ export default function MobileNav() {
     return (
         <nav
             aria-label='Main'
-            className='md:hidden fixed bottom-0 inset-x-0 z-50 border-t border-zinc-900/80 bg-zinc-950/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]'
+            className='fixed inset-x-0 bottom-0 z-50 border-t border-white/[0.09] bg-[#090b0e]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden'
         >
             <div className='grid grid-cols-5'>
                 {navItems.map((item) => {
@@ -22,15 +22,15 @@ export default function MobileNav() {
                             key={item.href}
                             href={item.href}
                             aria-current={isActive ? 'page' : undefined}
-                            className={`relative flex min-h-14 flex-col items-center justify-center gap-1 transition-colors active:bg-zinc-900/60 ${
-                                isActive ? 'text-red-500' : 'text-zinc-400'
+                        className={`relative flex min-h-16 flex-col items-center justify-center gap-1.5 transition-colors active:bg-white/[0.04] ${
+                                isActive ? 'text-white' : 'text-zinc-500'
                             }`}
                         >
                             {isActive && (
-                                <span className='absolute top-0 h-0.5 w-8 rounded-full bg-red-500' />
+                                <span className='absolute top-0 h-[2px] w-8 rounded-full bg-[#e10600]' />
                             )}
-                            <Icon className='h-5 w-5' />
-                            <span className='text-[10px] font-medium tracking-wide'>
+                            <Icon className={`h-[18px] w-[18px] ${isActive ? 'text-[#ff3028]' : ''}`} />
+                            <span className='text-[10px] font-medium'>
                                 {item.label}
                             </span>
                         </Link>

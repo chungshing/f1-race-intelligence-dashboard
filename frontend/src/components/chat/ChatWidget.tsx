@@ -328,8 +328,7 @@ export default function ChatWidget() {
             <button
                 onClick={() => setOpen((v) => !v)}
                 aria-label={open ? 'Close race analyst' : 'Open race analyst'}
-                className='fixed right-4 z-50 flex h-13 w-13 items-center justify-center rounded-full bg-red-600 text-white shadow-xl shadow-black/50 transition-colors hover:bg-red-500'
-                style={{ bottom: 'calc(1rem + env(safe-area-inset-bottom))' }}
+                className='fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 flex h-13 w-13 items-center justify-center rounded-full bg-[#e10600] text-white shadow-xl shadow-black/50 transition-colors hover:bg-[#ff3028] lg:bottom-4'
             >
                 {open ? <X className='h-5 w-5' /> : <MessageCircle className='h-5 w-5' />}
             </button>

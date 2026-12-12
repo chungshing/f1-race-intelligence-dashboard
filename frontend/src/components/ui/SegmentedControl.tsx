@@ -22,17 +22,17 @@ export function SegmentedControl<T extends string>({
         <div
             role='group'
             aria-label={label}
-            className={`flex bg-zinc-950 p-1 rounded-lg border border-zinc-800 ${className}`}
+            className={`flex rounded-md border border-white/[0.09] bg-[#0c0e11] p-1 ${className}`}
         >
             {options.map((option) => (
                 <button
                     key={option.key}
                     aria-pressed={value === option.key}
                     onClick={() => onChange(option.key)}
-                    className={`flex-1 px-3 py-1 text-[11px] font-bold uppercase rounded-md transition-all whitespace-nowrap ${
+                    className={`min-h-9 flex-1 whitespace-nowrap rounded px-3 py-1 text-xs font-semibold transition-colors ${
                         value === option.key
-                            ? 'bg-zinc-800 text-zinc-100 shadow-xs'
-                            : 'text-zinc-400 hover:text-zinc-300'
+                            ? 'bg-[#292d33] text-white'
+                            : 'text-zinc-500 hover:text-zinc-200'
                     }`}
                 >
                     {option.label}
