@@ -21,8 +21,13 @@ export function TeamTable({ standings, limit }: TeamTableProps) {
     const displayedStandings = limit ? standings.slice(0, limit) : standings;
 
     return (
-        <div className={TABLE_CONTAINER_CLASS}>
-            <table className='w-full text-left border-collapse text-sm'>
+        <div
+            className={`${TABLE_CONTAINER_CLASS} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff514a]`}
+            role='region'
+            aria-label='Constructor standings table'
+            tabIndex={0}
+        >
+            <table className='w-full min-w-[560px] text-left border-collapse text-sm'>
                 <thead>
                     <tr className={TABLE_THEAD_CLASS}>
                         <th className='p-4 w-16 text-center'>Pos</th>

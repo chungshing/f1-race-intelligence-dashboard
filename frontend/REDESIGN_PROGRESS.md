@@ -4,8 +4,8 @@ Central progress record for the frontend redesign. Scope is limited to `/fronten
 
 **Current branch:** `frontend-redesign`
 **Updated:** 12 Dec 2026
-**Overall completion:** 24% (5 of 21 tasks completed and verified)
-**Current milestone:** Driver standings and responsive table treatment (in progress).
+**Overall completion:** 29% (6 of 21 tasks completed and verified)
+**Current milestone:** Driver standings and responsive table treatment (verified; push pending).
 
 Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verified · `[!]` Blocked or needs attention.
 
@@ -51,13 +51,13 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** Live dashboard displayed the latest race, standings, championship summary and points progression. Driver/constructor toggle switched tables; full standings links resolve to the active category. Confirmed the completed-season message and calendar link in the browser accessibility tree. Lint, TypeScript, tests, production build and diff checks passed.
 - **Outstanding:** Broader phone/tablet/desktop review remains in the responsive design task.
 
-### 6. Driver standings page — [-]
+### 6. Driver standings page — [x]
 
 - **Needs:** Redesign standings, results matrix and stats views while preserving profile navigation and controls.
 - **Files/routes:** `/drivers`, `src/app/drivers/page.tsx`, `src/components/table/DriverTable.tsx`, `src/components/dashboard/ResultsMatrix.tsx`, `PoleStatsCard.tsx`, `PlacesGainedCard.tsx`.
-- **Implementation:** Shared heading and data presentation retained. In progress: made standings table regions keyboard-focusable and set readable minimum widths for horizontal scrolling on narrow screens.
-- **Verification:** Live standings populated; Season Results and Season Stats tabs switched and rendered. Driver profile links were present for all named rows. On the current tablet-width view, standings remained readable. Lint, TypeScript, tests, and production build passed with the table changes.
-- **Outstanding:** Verify the new horizontal-scroll behavior at phone width and complete page-specific review before marking complete.
+- **Implementation:** Shared heading and data presentation retained; standings table regions are keyboard-focusable and use readable minimum widths for horizontal scrolling on narrow screens.
+- **Verification:** Live standings populated; Season Results and Season Stats tabs switched and rendered. A driver row opened Kimi Antonelli's profile. At a 390 px viewport, the driver table measured 341 px visible by 700 px scrollable and scrolled horizontally; the constructor table measured 341 px by 560 px. Both regions were named and keyboard-focusable. Lint, TypeScript, all 15 tests, and production build passed.
+- **Outstanding:** Broader route and device review remains in the responsive design task.
 
 ### 7. Driver profile — [-]
 
@@ -175,9 +175,9 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 
 - **Needs:** Run lint, TypeScript, tests and production build; review scope/diff; commit and push each verified milestone to the current branch.
 - **Files/routes:** `/frontend` only; current branch `frontend-redesign`; remote `origin`.
-- **Implementation:** Milestone 1 is pushed; the dashboard milestone is verified and ready to push. Driver standings work remains in progress.
-- **Verification:** Latest `npm run lint`, `npx tsc --noEmit`, `npm test` (4 files, 15 tests), and `npm run build` passed. Dashboard and driver standings rendered with live data; dashboard interactions and the completed-season state were confirmed. `git diff --check` passed.
-- **Outstanding:** Push the scoped dashboard milestone; verify narrow-phone table scrolling and push the driver standings milestone; repeat technical validation at final delivery.
+- **Implementation:** Milestones 1 and 2 are pushed; the driver standings milestone is verified and ready to push.
+- **Verification:** Latest `npm run lint`, `npx tsc --noEmit`, `npm test` (4 files, 15 tests), and `npm run build` passed. Dashboard and driver standings rendered with live data; dashboard interactions, completed-season state and 390 px table scrolling were confirmed. `git diff --check` passed.
+- **Outstanding:** Push the scoped driver standings milestone; repeat technical validation at final delivery.
 
 ## Milestone log
 
@@ -196,9 +196,9 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** Live dashboard data, standings toggle, active-category standings link, championship summary, points chart and completed-season state confirmed. Lint, TypeScript, tests, production build and diff check passed.
 - **Delivery:** Ready to commit and push after exact scope review.
 
-### Milestone 3 — Driver standings and responsive table treatment (in progress)
+### Milestone 3 — Driver standings and responsive table treatment (verified; push pending)
 
 - **Scope:** `/drivers` standings/results/stats tabs and the shared driver/constructor standings tables.
 - **Implementation:** Added keyboard-focusable named table regions, focus rings and minimum table widths for narrow-screen horizontal scrolling.
-- **Verification:** Live standings, Season Results and Season Stats views rendered; profile links present. Full checks passed. Narrow-phone scroll behavior still needs browser verification.
-- **Delivery:** Not committed yet; push after phone-width visual QA.
+- **Verification:** Live standings, Season Results and Season Stats views rendered; a profile link opened the driver profile. At 390 px, driver and constructor regions scrolled horizontally while preserving their 700 px and 560 px table widths. Lint, TypeScript, 15 tests, production build and diff check passed.
+- **Delivery:** Ready to commit and push after exact scope review.
