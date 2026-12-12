@@ -4,8 +4,8 @@ Central progress record for the frontend redesign. Scope is limited to `/fronten
 
 **Current branch:** `frontend-redesign`
 **Updated:** 12 Dec 2026
-**Overall completion:** 33% (7 of 21 tasks completed and verified)
-**Current milestone:** Driver comparison redesign (in progress).
+**Overall completion:** 38% (8 of 21 tasks completed and verified)
+**Current milestone:** Constructor standings redesign (in progress).
 
 Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verified · `[!]` Blocked or needs attention.
 
@@ -67,13 +67,13 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** Kimi Antonelli profile showed career/current stats, teammate comparison, season results and tyre usage. Selecting Round 7 updated the summary; round details expanded with race links; analyst chat opened with the driver-specific question. At 390 px, the results table stayed within its scroll region and the page had no horizontal overflow. Lint, TypeScript, all 15 tests and production build passed.
 - **Outstanding:** Broader responsive visual review remains in the responsive design task.
 
-### 8. Driver comparison — [-]
+### 8. Driver comparison — [x]
 
 - **Needs:** Preserve driver selection, unique pair constraint, career metrics, cumulative chart and race-by-race results.
 - **Files/routes:** `/drivers/compare`, `src/app/drivers/compare/page.tsx`, comparison hooks and charts.
-- **Implementation:** Applied shared page heading/panels; comparison controls retained.
-- **Verification:** Selected Kimi Antonelli and Max Verstappen; duplicate selection disabled, comparison data, chart and round table rendered.
-- **Outstanding:** Complete visual review at phone/tablet widths.
+- **Implementation:** Added pressed state and named groups for the driver pickers, touch-friendly picker buttons, a labeled keyboard-focusable results region, and reduced round-label density for long-season charts.
+- **Verification:** Selected Kimi Antonelli and Max Verstappen; each picker disabled the other driver's selected option. Live comparison showed 23 rounds, career metrics and chart. At 390 px the chart displayed eight spaced round ticks; the 620 px results table scrolled inside a 341 px region, and the page had no horizontal overflow. Desktop layout reviewed at 1280 px. Lint, TypeScript, all 15 tests and production build passed.
+- **Outstanding:** Broader route and device review remains in the responsive design task.
 
 ### 9. Constructor standings page — [-]
 
@@ -175,9 +175,9 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 
 - **Needs:** Run lint, TypeScript, tests and production build; review scope/diff; commit and push each verified milestone to the current branch.
 - **Files/routes:** `/frontend` only; current branch `frontend-redesign`; remote `origin`.
-- **Implementation:** Milestones 1–4 are pushed; driver comparison is in progress.
-- **Verification:** Latest `npm run lint`, `npx tsc --noEmit`, `npm test` (4 files, 15 tests), and `npm run build` passed. Dashboard, standings and profile rendered with live data; driver tabs, dashboard interactions, completed-season state, round details and phone-width scrolling were confirmed. `git diff --check` passed.
-- **Outstanding:** Continue route work and repeat technical validation at final delivery.
+- **Implementation:** Milestones 1–4 are pushed; driver comparison is verified and ready to push; constructor standings are next.
+- **Verification:** Latest `npm run lint`, `npx tsc --noEmit`, `npm test` (4 files, 15 tests), and `npm run build` passed. Dashboard, standings, profile and comparison rendered with live data; selection constraints, completed-season state, round details, chart and phone-width scrolling were confirmed. `git diff --check` passed.
+- **Outstanding:** Push the scoped driver comparison milestone; continue route work and repeat technical validation at final delivery.
 
 ## Milestone log
 
@@ -210,9 +210,16 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** Profile rendered at 390 px without page overflow; detailed results scrolled horizontally in its region. Round selection updated the summary, detail expansion exposed linked results, and the analyst prompt opened prefilled. Lint, TypeScript, 15 tests and production build passed.
 - **Delivery:** Commit `3581e0b` (`feat(frontend): improve driver profile round details`) pushed to `origin/frontend-redesign` on 12 Dec 2026.
 
-### Milestone 5 — Driver comparison (in progress)
+### Milestone 5 — Driver comparison responsive views (verified; push pending)
 
 - **Scope:** `/drivers/compare`, including unique driver selection, summary metrics, career comparison, points chart and race-by-race results.
-- **Implementation:** Shared heading and panels are in place; page-specific responsive review remains.
-- **Verification:** Existing baseline confirmed Kimi Antonelli vs Max Verstappen, duplicate selection disabled, comparison data, chart and round table rendered.
+- **Implementation:** Added picker group/pressed semantics and 40 px touch targets, a 620 px keyboard-focusable results region, and sparser ticks when comparisons exceed 12 rounds.
+- **Verification:** Kimi Antonelli vs Max Verstappen rendered with 23 rounds and full comparison data; duplicate selections were disabled. At 390 px the chart used eight round ticks, the table scrolled inside its labeled region, and the page had no horizontal overflow. Desktop layout reviewed at 1280 px. Lint, TypeScript, 15 tests, production build and diff check passed.
+- **Delivery:** Ready to commit and push after exact scope review.
+
+### Milestone 6 — Constructor standings (in progress)
+
+- **Scope:** `/constructors`, constructor standings, qualifying pace range and teammate battles.
+- **Implementation:** Shared heading, surfaces and responsive standings table are in place; page-specific review remains.
+- **Verification:** Baseline showed live constructor table, qualifying pace range control and teammate battles.
 - **Delivery:** Not committed yet; push after scoped changes and verification.

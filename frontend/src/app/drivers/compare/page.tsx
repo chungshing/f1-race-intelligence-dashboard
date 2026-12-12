@@ -41,7 +41,7 @@ function DriverPickerRow({
     onSelect: (num: number) => void;
 }) {
     return (
-        <div>
+        <div role='group' aria-label={label}>
             <h4 className='text-[10px] font-bold text-zinc-400 tracking-widest uppercase mb-2'>
                 {label}
             </h4>
@@ -52,9 +52,11 @@ function DriverPickerRow({
                     return (
                         <button
                             key={d.driverNumber}
+                            type='button'
                             disabled={isDisabled}
+                            aria-pressed={isSelected}
                             onClick={() => onSelect(d.driverNumber)}
-                            className={`px-2.5 py-1.5 text-[11px] font-medium rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap border ${
+                            className={`inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
                                 isSelected
                                     ? 'bg-zinc-800 text-zinc-100 font-bold border-zinc-700'
                                     : isDisabled
@@ -237,21 +239,27 @@ export default function DriverComparePage() {
                             />
                         </div>
 
-                        <table className='w-full text-left border-collapse text-sm'>
-                            <thead>
-                                <tr className={TABLE_THEAD_CLASS}>
-                                    <th className='p-3 w-16 text-center'>Rd</th>
-                                    <th className='p-3'>Race</th>
-                                    <th className='p-3 text-center w-28'>
-                                        {comparison.driverA.driverName.split(' ').pop()}
-                                    </th>
-                                    <th className='p-3 text-center w-28'>
-                                        {comparison.driverB.driverName.split(' ').pop()}
-                                    </th>
-                                    <th className='p-3 text-right w-28'>Gap</th>
-                                </tr>
-                            </thead>
-                            <tbody className='divide-y divide-zinc-800/50'>
+                        <div
+                            className='overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#ff514a]'
+                            role='region'
+                            aria-label='Driver comparison race results'
+                            tabIndex={0}
+                        >
+                            <table className='w-full min-w-[620px] border-collapse text-left text-sm'>
+                                <thead>
+                                    <tr className={TABLE_THEAD_CLASS}>
+                                        <th className='w-16 p-3 text-center'>Rd</th>
+                                        <th className='p-3'>Race</th>
+                                        <th className='w-28 p-3 text-center'>
+                                            {comparison.driverA.driverName.split(' ').pop()}
+                                        </th>
+                                        <th className='w-28 p-3 text-center'>
+                                            {comparison.driverB.driverName.split(' ').pop()}
+                                        </th>
+                                        <th className='w-28 p-3 text-right'>Gap</th>
+                                    </tr>
+                                </thead>
+                                <tbody className='divide-y divide-zinc-800/50'>
                                 {comparison.rounds.map((r) => {
                                     const aHasSprint =
                                         r.driverASprintPosition !== null ||
@@ -349,8 +357,9 @@ export default function DriverComparePage() {
                                         </tr>
                                     );
                                 })}
-                            </tbody>
-                        </table>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 )}
             </div>
