@@ -5,7 +5,7 @@ Central progress record for the frontend redesign. Scope is limited to `/fronten
 **Current branch:** `frontend-redesign`
 **Updated:** 12 Dec 2026
 **Overall completion:** 19% (4 of 21 tasks completed and verified)
-**Current milestone:** Shared design foundation and app shell. Implementation, verification and scope review are complete; pending commit and push.
+**Current milestone:** Dashboard and driver standings pages (in progress).
 
 Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verified · `[!]` Blocked or needs attention.
 
@@ -181,9 +181,17 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 
 ## Milestone log
 
-### Milestone 1 — Shared design foundation and app shell (in progress until pushed)
+### Milestone 1 — Shared design foundation and app shell (completed and pushed)
 
 - **Changed:** Design tokens, typography fallback, shared cards/tables/tabs/headings, application frame, top and bottom nav, footer, and analyst launcher spacing; consistent page heading applied to dashboard, standings, compare, calendar, season archive, admin and race detail routes.
 - **Preserved and checked:** Existing API/data logic untouched. Dashboard data rendered; standings tabs and comparison pickers worked; active navigation reflected route; race result/strategy views loaded and strategy query state persisted.
 - **Validation:** Production build passed; current lint and TypeScript passed; 15 tests passed; diff whitespace check passed. Tablet layout reviewed after breakpoint/launcher changes; no horizontal page overflow after breakpoint adjustment.
-- **Remaining:** Commit/push after final lint/TypeScript/tests and exact staging review. Page-specific redesign and broader regression remain separate tasks.
+- **Delivery:** Commit `5620003` (`feat(frontend): establish design foundation and app shell`) pushed to `origin/frontend-redesign` on 12 Dec 2026.
+- **Remaining:** Page-specific redesign and broader regression remain separate tasks.
+
+### Milestone 2 — Dashboard and driver standings (in progress)
+
+- **Scope:** `/` and `/drivers`, their existing standings/results/stats controls, race recap, championship cards and points progression.
+- **Implementation:** Shared heading and surface system are in place. Page-specific hierarchy and responsive presentation still need review and changes.
+- **Verification:** Dashboard data and driver Season Stats are confirmed live. Driver standings table loaded. Standings toggle, Season Results, profile links and mobile table interaction remain to be checked.
+- **Delivery:** Not committed yet; only after the scoped changes and checks are complete.
