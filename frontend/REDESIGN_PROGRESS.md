@@ -3,9 +3,9 @@
 Central progress record for the frontend redesign. Scope is limited to `/frontend`.
 
 **Current branch:** `frontend-redesign`
-**Updated:** 12 Dec 2026
-**Overall completion:** 52% (11 of 21 tasks completed and verified)
-**Current milestone:** Race calendar redesign (in progress).
+**Updated:** 13 Dec 2026
+**Overall completion:** 57% (12 of 21 tasks completed and verified)
+**Current milestone:** Race calendar redesign (completed and pushed).
 
 Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verified · `[!]` Blocked or needs attention.
 
@@ -103,9 +103,9 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 
 - **Needs:** Preserve map selection, zoom, previous/next round, calendar selection, next race and result links.
 - **Files/routes:** `/races`, `src/app/races/page.tsx`, `SeasonMap.tsx`, `SeasonList.tsx`, `RaceWeekendCard.tsx`.
-- **Implementation:** Added shared heading and common card treatment.
-- **Verification:** 25-round calendar and map loaded; Next race control changed selected round and corresponding weekend details.
-- **Outstanding:** Test map pin and list selection, world/zoom control, and race results link; review no-upcoming-race state.
+- **Implementation:** Added a completed-season empty state, 40 px minimum round/map controls, explicit selected state on race list items and map pins, and visible keyboard focus on SVG map pins.
+- **Verification:** At a phone-sized browser view, all 25 rounds and map rendered without visible page overflow. Previous round changed Round 25 to 24; selecting Australia from the list changed the map and weekend card to Round 1; selecting China on the map changed both to Round 2. World/Zoom toggled the map view. The completed-season message was visible, and View Results Dashboard opened the race detail page. Lint, TypeScript, all 15 tests, production build and `git diff --check` passed.
+- **Outstanding:** None for the calendar milestone. Route-wide desktop and remaining accessibility review continues in tasks 17 and 20.
 
 ### 13. Race results and telemetry — [-]
 
@@ -238,9 +238,10 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** Mercedes and Ferrari rendered with 23 rounds, metrics and three charts; duplicate selections were disabled. At 390 px all charts used eight spaced ticks, results scrolled inside a 341 px region, and the page had no horizontal overflow. Desktop layout reviewed at 1280 px. Lint, TypeScript, 15 tests, production build and diff check passed.
 - **Delivery:** Commit `f606c34` (`feat(frontend): refine constructor comparison on mobile`) pushed to `origin/frontend-redesign` on 12 Dec 2026.
 
-### Milestone 9 — Race calendar (in progress)
+### Milestone 9 — Race calendar (completed and pushed)
 
 - **Scope:** `/races`, including map selection, zoom, previous/next round, calendar selection, next race and result links.
-- **Implementation:** Shared heading and card styling are in place; map/list responsive review remains.
-- **Verification:** Baseline showed the 25-round calendar and map; Next race control changed selected round and weekend details.
-- **Delivery:** Not committed yet; push after scoped changes and verification.
+- **Implementation:** Added completed-season messaging, touch-sized map controls, selected-state semantics for map and list controls, and keyboard focus styling for SVG map pins.
+- **Preserved and checked:** 25-round map/calendar, previous/next navigation, Australia list selection, China map-pin selection, World/Zoom mode, selected weekend schedule, completed-season state and race results destination.
+- **Validation:** Phone-sized visual review; lint, TypeScript, all 15 tests, production build and diff whitespace check passed.
+- **Delivery:** Commit recorded after verification below.

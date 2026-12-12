@@ -268,7 +268,8 @@ export default function SeasonMap({
                         role='button'
                         tabIndex={0}
                         aria-label={pin.country}
-                        className='cursor-pointer outline-none'
+                        aria-pressed={isSelected}
+                        className='cursor-pointer outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ff514a]'
                         onClick={() => onSelect(pin.key)}
                         onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {

@@ -100,7 +100,7 @@ export default function RacesPage() {
         : '';
 
     const controlClass =
-        'min-h-9 min-w-9 px-2.5 flex items-center justify-center gap-1.5 text-[11px] font-bold bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-200 rounded-lg transition-colors';
+        'min-h-10 min-w-10 px-2.5 flex items-center justify-center gap-1.5 text-[11px] font-bold bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-200 rounded-lg transition-colors';
 
     return (
         <AppLayout>

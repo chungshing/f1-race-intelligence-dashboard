@@ -23,7 +23,9 @@ export default function SeasonList({ weekends, selectedKey, nextKey, pastKeys, o
                 return (
                     <button
                         key={w.meetingKey}
+                        type='button'
                         onClick={() => onSelect(w.meetingKey)}
+                        aria-pressed={isSelected}
                         className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors min-h-14 ${
                             isSelected
                                 ? 'border-red-500/40 bg-red-950/10'

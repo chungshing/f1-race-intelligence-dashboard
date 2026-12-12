@@ -38,8 +38,13 @@ export default function RaceWeekendCard({
 
     if (!data) {
         return (
-            <div className='text-sm text-zinc-400 p-4 border border-zinc-800 rounded-xl bg-zinc-950'>
-                No upcoming races found
+            <div className='rounded-xl border border-white/[0.09] bg-[#101317] p-4'>
+                <p className='text-[10px] font-bold uppercase tracking-widest text-[#ff514a]'>
+                    Season complete
+                </p>
+                <p className='mt-1 text-sm text-zinc-400'>
+                    No upcoming race weekends are on the current calendar.
+                </p>
             </div>
         );
     }
