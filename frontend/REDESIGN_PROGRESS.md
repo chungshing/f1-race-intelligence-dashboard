@@ -175,9 +175,9 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 
 - **Needs:** Run lint, TypeScript, tests and production build; review scope/diff; commit and push each verified milestone to the current branch.
 - **Files/routes:** `/frontend` only; current branch `frontend-redesign`; remote `origin`.
-- **Implementation:** Milestones 1–6 are pushed; constructor profile is verified and ready to push; constructor comparison is next.
+- **Implementation:** Milestones 1–7 are pushed; constructor comparison is in progress.
 - **Verification:** Latest `npm run lint`, `npx tsc --noEmit`, `npm test` (4 files, 15 tests), and `npm run build` passed. Dashboard, standings, profile and comparison rendered with live data; selection constraints, completed-season state, round details, chart and phone-width scrolling were confirmed. `git diff --check` passed.
-- **Outstanding:** Push the scoped constructor profile milestone; continue route work and repeat technical validation at final delivery.
+- **Outstanding:** Continue route work and repeat technical validation at final delivery.
 
 ## Milestone log
 
@@ -224,12 +224,12 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** At 390 px the 560 px standings table scrolled within its region without page overflow. Last 5 changed the live qualifying-pace ranking; teammate battles rendered; Mercedes navigation opened the profile. The shared table code passed the milestone 3 technical checks.
 - **Delivery:** Ready to commit and push the verified checklist update.
 
-### Milestone 7 — Constructor profile round details (verified; push pending)
+### Milestone 7 — Constructor profile round details (completed and pushed)
 
 - **Scope:** `/constructors/[teamname]`, including team stats, driver contribution, season results, pit-stop analysis and analyst prompt.
 - **Implementation:** Added explicit expanded state semantics to round details and a labeled, keyboard-focusable 640 px results table region for phone layouts.
 - **Verification:** Mercedes profile rendered at 390 px; driver contributions, pit-stop analysis and analyst prompt worked. Selecting Round 7 updated the summary; details expanded and scrolled inside the 307 px visible/640 px content region with no page overflow. Lint, TypeScript, 15 tests, production build and diff check passed.
-- **Delivery:** Ready to commit and push after exact scope review.
+- **Delivery:** Commit `1e5270a` (`feat(frontend): improve constructor profile details`) pushed to `origin/frontend-redesign` on 12 Dec 2026.
 
 ### Milestone 8 — Constructor comparison (in progress)
 
