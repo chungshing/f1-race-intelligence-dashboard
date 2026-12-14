@@ -3,9 +3,9 @@
 Central progress record for the frontend redesign. Scope is limited to `/frontend`.
 
 **Current branch:** `frontend-redesign`
-**Updated:** 13 Dec 2026
+**Updated:** 14 Dec 2026
 **Overall completion:** 71% (15 of 21 tasks completed and verified)
-**Current milestone:** Admin sync tools (completed and pushed; paused at task 15).
+**Current milestone:** Analyst chat, API integrations and PWA (in progress; working through task 18).
 
 Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verified · `[!]` Blocked or needs attention.
 
@@ -131,13 +131,13 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** In the live browser, empty, negative and fractional keys kept Backfill disabled; positive whole-number key 1292 enabled it. Cache refresh showed its status message. Sync and Backfill were not submitted. Lint, TypeScript, all 16 tests, production build and `git diff --check` passed.
 - **Outstanding:** None for admin sync tools.
 
-### 16. Analyst chat, API integrations and PWA — [ ]
+### 16. Analyst chat, API integrations and PWA — [!]
 
 - **Needs:** Preserve analyst chat, prefilled prompts, Markdown, message reset, API calls, query cache, service worker and install metadata.
 - **Files/routes:** `src/components/chat/*`, `src/app/api/*`, `src/app/providers.tsx`, `src/components/pwa/RegisterServiceWorker.tsx`, `src/app/manifest.ts`.
-- **Implementation:** Chat launcher placement updated; no API, cache or PWA business logic changed.
-- **Verification:** Analyst affordance present on rendered profile/race pages; integration flows not yet exercised.
-- **Outstanding:** Check open/close, prefilled prompt, reset and safe non-sensitive chat request; verify production service-worker registration and PWA metadata.
+- **Implementation:** Added exact driver-season wins, podiums, qualifying poles and non-finish totals to the analyst tool payload; documented that the model must use these totals as returned. Chat lifecycle and query/API wiring remain intact.
+- **Verification:** Live chat open/close, driver-profile prompt, safe non-sensitive question, response rendering and New chat reset were exercised earlier in this session. The live dashboard manifest endpoint returned the expected F1 Pitwall name, standalone metadata and three icon declarations. Regression tests cover the new season totals; lint, TypeScript, all 18 tests and production build passed.
+- **Outstanding:** Production browser could not reach the production server on port 3001, so live service-worker registration remains unverified. Do not mark this task complete until production PWA runtime verification is available.
 
 ### 17. Responsive design and accessibility — [-]
 
@@ -180,6 +180,14 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Outstanding:** Remaining redesign tasks are not started or fully verified; continue only when requested.
 
 ## Milestone log
+
+### Milestone 13 — Analyst season totals and chat/PWA verification (implementation pushed; PWA runtime blocked)
+
+- **Scope:** Analyst chat and season data tool, `/api/ask`, manifest and service-worker integration.
+- **Implementation:** Driver-season tool now returns exact wins, podiums, qualifying poles and non-finishes alongside round results. Added a focused pure-helper regression suite.
+- **Preserved and checked:** Chat open/close, driver-prefilled prompt, a safe non-sensitive request, rendered response and New chat reset had passed live browser checks. Manifest metadata and icon declarations were read from the live app.
+- **Validation:** Lint, TypeScript, all 18 tests, production build and `git diff --check` passed. Production runtime registration could not be browser-verified because the in-app browser timed out reaching port 3001.
+- **Delivery:** Analyst fix is ready for a frontend-only commit; PWA runtime validation remains blocked.
 
 ### Milestone 1 — Shared design foundation and app shell (completed and pushed)
 

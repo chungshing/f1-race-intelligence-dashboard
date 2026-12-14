@@ -21,6 +21,7 @@ import {
 } from '@/types/results';
 import { parseJsonField } from '@/utils/form';
 import { isQualifyingSession } from '@/utils/gridVsRace';
+import { summarizeDriverSeason } from '@/utils/analystSeason';
 
 export const maxDuration = 60;
 
@@ -49,7 +50,7 @@ Rules:
 How to answer:
 - "Why didn't X win?" or "Why did X finish there?": get the result with get_session_results, then get_race_story for X. Explain in this order: starting position, which stint lost time, pit stops, safety cars, position changes. Include the numbers.
 - For wet or mixed races, check the weather in get_session_results.
-- For a driver's whole season, use get_driver_season. For their career totals (titles, wins, poles), use get_driver_career.
+- For a driver's whole season, use get_driver_season and quote its exact wins, podiums, poles and non-finishes. For their career totals (titles, wins, poles), use get_driver_career.
 - For a team's whole season, use get_team_season.
 - For a circuit's history (past winners, who wins here, does pole matter), use get_circuit_history.
 - For the weather forecast of an upcoming race, use get_race_forecast.`;
@@ -111,7 +112,7 @@ const readTools = [
     {
         name: 'get_driver_season',
         description:
-            "A driver's whole season: qualifying, sprint and race result per round, plus championship position and points. Use for questions about form, consistency or how a season has gone.",
+            "A driver's whole season: exact wins, podiums and poles from race and qualifying results; non-finishes (DNF, DNS or DSQ); qualifying, sprint and race result per round; championship position and points. Use these returned totals as-is; do not estimate them from another statistic.",
         parameters: {
             type: 'OBJECT',
             properties: {
@@ -417,12 +418,15 @@ async function driverSeason(args: Args) {
 
     const standing = (await getStandings()).find((d) => Number(d.driver_number) === driverNumber);
 
+    const rounds = [...byMeeting.values()].sort((a, b) => a.round - b.round);
+
     return {
         driver: info.name,
         team: info.team,
         championshipPosition: standing ? Number(standing.position) : null,
         points: standing?.points != null ? Number(standing.points) : null,
-        rounds: [...byMeeting.values()].sort((a, b) => a.round - b.round),
+        ...summarizeDriverSeason(rounds),
+        rounds,
     };
 }
 
