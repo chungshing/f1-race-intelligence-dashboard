@@ -95,6 +95,8 @@ export default function ChatWidget() {
     const [loading, setLoading] = useState(false);
     const bottomRef = useRef<HTMLDivElement | null>(null);
     const inputRef = useRef<HTMLInputElement | null>(null);
+    const launcherRef = useRef<HTMLButtonElement | null>(null);
+    const wasOpen = useRef(false);
     const requestId = useRef(0);
 
     useEffect(() => {
@@ -102,7 +104,13 @@ export default function ChatWidget() {
     }, [messages, loading, open]);
 
     useEffect(() => {
-        if (open) inputRef.current?.focus();
+        if (open) {
+            wasOpen.current = true;
+            inputRef.current?.focus();
+        } else if (wasOpen.current) {
+            wasOpen.current = false;
+            launcherRef.current?.focus();
+        }
     }, [open]);
 
     useEffect(() => {
@@ -204,19 +212,21 @@ export default function ChatWidget() {
                         </div>
                         <div className='flex items-center gap-1'>
                             <button
+                                type='button'
                                 onClick={newChat}
                                 disabled={messages.length === 0 && !loading}
                                 aria-label='New chat'
                                 title='New chat'
-                                className='flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent'
+                                className='flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-[11px] font-bold text-white transition-colors hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent'
                             >
                                 <SquarePen className='h-3.5 w-3.5' />
                                 New chat
                             </button>
                             <button
+                                type='button'
                                 onClick={() => setOpen(false)}
                                 aria-label='Close chat'
-                                className='rounded-lg p-2 text-white transition-colors hover:bg-white/15'
+                                className='flex h-10 w-10 items-center justify-center rounded-lg text-white transition-colors hover:bg-white/15'
                             >
                                 <X className='h-4 w-4' />
                             </button>
@@ -246,8 +256,9 @@ export default function ChatWidget() {
                                 {SUGGESTIONS.map((s) => (
                                     <button
                                         key={s}
+                                        type='button'
                                         onClick={() => send(s)}
-                                        className='rounded-full border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-left text-xs text-red-100 transition-colors hover:bg-red-500/20'
+                                        className='min-h-10 rounded-full border border-red-500/40 bg-red-500/10 px-3 text-left text-xs text-red-100 transition-colors hover:bg-red-500/20'
                                     >
                                         {s}
                                     </button>
@@ -301,6 +312,7 @@ export default function ChatWidget() {
                     >
                         <input
                             ref={inputRef}
+                            aria-label='Message to race analyst'
                             value={input}
                             onChange={(e) => setInput(e.target.value)}
                             placeholder='Ask about a race or driver…'
@@ -326,6 +338,7 @@ export default function ChatWidget() {
             )}
 
             <button
+                ref={launcherRef}
                 onClick={() => setOpen((v) => !v)}
                 aria-label={open ? 'Close race analyst' : 'Open race analyst'}
                 className='fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 flex h-13 w-13 items-center justify-center rounded-full bg-[#e10600] text-white shadow-xl shadow-black/50 transition-colors hover:bg-[#ff3028] lg:bottom-4'

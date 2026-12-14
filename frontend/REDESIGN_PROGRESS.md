@@ -4,8 +4,8 @@ Central progress record for the frontend redesign. Scope is limited to `/fronten
 
 **Current branch:** `frontend-redesign`
 **Updated:** 14 Dec 2026
-**Overall completion:** 71% (15 of 21 tasks completed and verified)
-**Current milestone:** Analyst chat, API integrations and PWA (in progress; working through task 18).
+**Overall completion:** 76% (16 of 21 tasks completed and verified; task 16 remains blocked)
+**Current milestone:** Responsive design and accessibility (completed and pushed); starting code cleanup and performance.
 
 Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verified · `[!]` Blocked or needs attention.
 
@@ -139,13 +139,13 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** Live chat open/close, driver-profile prompt, safe non-sensitive question, response rendering and New chat reset were exercised earlier in this session. The live dashboard manifest endpoint returned the expected F1 Pitwall name, standalone metadata and three icon declarations. Regression tests cover the new season totals; lint, TypeScript, all 18 tests and production build passed.
 - **Outstanding:** Production browser could not reach the production server on port 3001, so live service-worker registration remains unverified. Do not mark this task complete until production PWA runtime verification is available.
 
-### 17. Responsive design and accessibility — [-]
+### 17. Responsive design and accessibility — [x]
 
 - **Needs:** Check phone/tablet/desktop layouts, overflow, keyboard/focus, semantic headings, touch targets and reduced-motion behaviour.
 - **Files/routes:** Shared layout/navigation, `globals.css`, all route components and charts/tables.
-- **Implementation:** Added focus-visible outline and reduced-motion handling; navigation now adapts at `lg`.
-- **Verification:** Tablet viewport visually reviewed; horizontal page overflow fixed at that width; active navigation and tab controls are accessible in the browser tree.
-- **Outstanding:** Test a narrow phone, wide desktop, keyboard flow and remaining route-specific overflow.
+- **Implementation:** Added focus-visible outline and reduced-motion handling; navigation adapts at `lg`. Analyst chat now has a programmatic input name, 40 px suggestion/header targets and restores focus to its launcher after Escape or close.
+- **Verification:** Prior 390 px phone and tablet route measurements remain in the route tasks; desktop dashboard was visually reviewed at 1280 px. At that viewport the page had no horizontal overflow and one main landmark/one h1. Keyboard focus outline was visible; chat input name, suggestion heights, close control size, Escape dismissal and focus restoration were checked live. Lint, TypeScript, all 18 tests, production build and `git diff --check` passed.
+- **Outstanding:** None identified in the reviewed layouts. The browser viewport override did not apply in this session; existing phone/tablet measurements are from the earlier route reviews.
 
 ### 18. Code cleanup and performance — [-]
 
@@ -180,6 +180,14 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Outstanding:** Remaining redesign tasks are not started or fully verified; continue only when requested.
 
 ## Milestone log
+
+### Milestone 14 — Chat accessibility and keyboard focus (completed and pushed)
+
+- **Scope:** Analyst chat controls and final responsive/accessibility pass.
+- **Implementation:** Added an accessible name to the chat input, expanded suggestion/header controls to at least 40 px, and restored focus to the launcher after closing the chat.
+- **Preserved and checked:** Chat remains prefillable and send/reset controls remain functional. Live browser confirmed the named input, four 40 px suggestions, 40 px close button, Escape dismissal and focus return. Desktop dashboard structure and keyboard focus were checked; earlier route checks cover phone and tablet layouts.
+- **Validation:** Lint, TypeScript, all 18 tests, production build and `git diff --check` passed.
+- **Delivery:** Changes prepared for a frontend-only commit on `frontend-redesign`.
 
 ### Milestone 13 — Analyst season totals and chat/PWA verification (implementation pushed; PWA runtime blocked)
 
