@@ -4,8 +4,8 @@ Central progress record for the frontend redesign. Scope is limited to `/fronten
 
 **Current branch:** `frontend-redesign`
 **Updated:** 14 Dec 2026
-**Overall completion:** 76% (16 of 21 tasks completed and verified; task 16 remains blocked)
-**Current milestone:** Responsive design and accessibility (completed and pushed); starting code cleanup and performance.
+**Overall completion:** 81% (17 of 21 tasks completed and verified; task 16 remains blocked)
+**Current milestone:** Code cleanup and performance (completed and pushed); stopped after task 18 as requested.
 
 Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verified · `[!]` Blocked or needs attention.
 
@@ -147,13 +147,13 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** Prior 390 px phone and tablet route measurements remain in the route tasks; desktop dashboard was visually reviewed at 1280 px. At that viewport the page had no horizontal overflow and one main landmark/one h1. Keyboard focus outline was visible; chat input name, suggestion heights, close control size, Escape dismissal and focus restoration were checked live. Lint, TypeScript, all 18 tests, production build and `git diff --check` passed.
 - **Outstanding:** None identified in the reviewed layouts. The browser viewport override did not apply in this session; existing phone/tablet measurements are from the earlier route reviews.
 
-### 18. Code cleanup and performance — [-]
+### 18. Code cleanup and performance — [x]
 
 - **Needs:** Remove only demonstrably unnecessary code, reduce duplication and measure any performance claim.
 - **Files/routes:** Frontend components, CSS, fonts and assets.
-- **Implementation:** Centralized panel/table treatment and heading; removed two remote Google font requests in favour of the system font stack. No dependency removed.
-- **Verification:** Production build passed after font removal; the later breakpoint and launcher CSS compiled in the live app. No bundle-size or runtime performance measurement taken.
-- **Outstanding:** Review oversized page/components and dead styling after route redesigns; do not claim bundle/runtime gains without measurement.
+- **Implementation:** Kept shared panel/table/heading and system-font cleanup; removed four temporary `changed` comments. Race Replay is now dynamically imported only when its tab is selected, with a loading status fallback.
+- **Verification:** Production build, lint, TypeScript, all 18 tests and diff checks passed. Live Results loaded first; selecting Replay loaded the component and its controls. Before the split, `.next/static/chunks` contained 31 JS files totaling 1,984,501 raw bytes (largest 360,342). After: 33 files totaling 1,995,655 raw bytes (largest unchanged); Replay is isolated in an 18,087-byte chunk. This measures emitted files only; it does not establish total transfer-size or runtime gains.
+- **Outstanding:** No further safe cleanup surfaced in the review. No aggregate bundle-size or runtime performance improvement is claimed.
 
 ### 19. Functional regression testing — [-]
 
@@ -180,6 +180,14 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Outstanding:** Remaining redesign tasks are not started or fully verified; continue only when requested.
 
 ## Milestone log
+
+### Milestone 15 — Frontend cleanup and on-demand race replay (completed and pushed)
+
+- **Scope:** `/races/[meetingkey]` client bundle and temporary chat comments.
+- **Implementation:** Removed four temporary inline comments and split Race Replay into a conditional dynamic import with a loading status fallback.
+- **Preserved and checked:** Default race Results and classification loaded; selecting Replay loaded the full lap controls, track map and event panel. No race calculations, tabs or URL state were changed.
+- **Validation:** Lint, TypeScript, all 18 tests, production build and `git diff --check` passed. Static chunk comparison: 31 files / 1,984,501 raw bytes before; 33 files / 1,995,655 raw bytes after; Replay isolated in an 18,087-byte chunk. No aggregate/runtime speed claim made.
+- **Delivery:** Changes prepared for a frontend-only commit on `frontend-redesign`.
 
 ### Milestone 14 — Chat accessibility and keyboard focus (completed and pushed)
 

@@ -148,7 +148,7 @@ export default function ChatWidget() {
         if (!question || loading) return;
 
         const next: Message[] = [...messages, { role: 'user', text: question }];
-        const id = ++requestId.current; // changed
+        const id = ++requestId.current;
         setMessages(next);
         setInput('');
         setLoading(true);
@@ -164,7 +164,7 @@ export default function ChatWidget() {
                 body: JSON.stringify({ messages: history }),
             });
             const data = await res.json();
-            if (id !== requestId.current) return; // changed: the chat was reset meanwhile
+            if (id !== requestId.current) return;
 
             setMessages([
                 ...next,
@@ -177,13 +177,13 @@ export default function ChatWidget() {
                       },
             ]);
         } catch {
-            if (id !== requestId.current) return; // changed
+            if (id !== requestId.current) return;
             setMessages([
                 ...next,
                 { role: 'assistant', text: 'Request failed. Try again.', isError: true },
             ]);
         } finally {
-            if (id === requestId.current) setLoading(false); // changed
+            if (id === requestId.current) setLoading(false);
         }
     };
 

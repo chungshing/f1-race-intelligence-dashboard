@@ -7,7 +7,6 @@ import { PaceConsistencyCard } from '@/components/chart/PaceConsistencyCard';
 import { PitStopLeaderboard } from '@/components/chart/PitStopLeaderboard';
 import { PositionByLapChart } from '@/components/chart/PositionByLapChart';
 import { RaceControlPanel } from '@/components/chart/RaceControlPanel';
-import { RaceReplay } from '@/components/chart/RaceReplay';
 import { TyreDegradationCard } from '@/components/chart/TyreDegradationCard';
 import { UndercutCard } from '@/components/chart/UndercutCard';
 import { WeatherPanel } from '@/components/chart/WeatherPanel';
@@ -38,6 +37,21 @@ import { findGridRacePairs, isGridRaceSession, pickGridRacePair } from '@/utils/
 import { buildRaceSummary } from '@/utils/raceSummary';
 import { use, useEffect, useMemo, useRef, useState } from 'react';
 import { PageHeading } from '@/components/ui/PageHeading';
+import dynamic from 'next/dynamic';
+
+const RaceReplay = dynamic(
+    () => import('@/components/chart/RaceReplay').then((module) => module.RaceReplay),
+    {
+        loading: () => (
+            <div
+                role='status'
+                className='rounded-2xl border border-zinc-800 bg-zinc-900 p-5 text-sm text-zinc-400'
+            >
+                Loading race replay…
+            </div>
+        ),
+    }
+);
 
 type ActiveTab = 'classification' | 'strategy' | 'pace' | 'replay' | 'racecontrol' | 'history';
 
