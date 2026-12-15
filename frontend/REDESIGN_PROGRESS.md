@@ -136,8 +136,8 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Needs:** Preserve analyst chat, prefilled prompts, Markdown, message reset, API calls, query cache, service worker and install metadata.
 - **Files/routes:** `src/components/chat/*`, `src/app/api/*`, `src/app/providers.tsx`, `src/components/pwa/RegisterServiceWorker.tsx`, `src/app/manifest.ts`.
 - **Implementation:** Added exact driver-season wins, podiums, qualifying poles and non-finish totals to the analyst tool payload; documented that the model must use these totals as returned. Chat lifecycle and query/API wiring remain intact.
-- **Verification:** Live chat open/close, driver-profile prompt, safe non-sensitive question, response rendering and New chat reset were exercised earlier in this session. The live dashboard manifest endpoint returned the expected F1 Pitwall name, standalone metadata and three icon declarations. Regression tests cover the new season totals; lint, TypeScript, all 18 tests and production build passed.
-- **Outstanding:** Production browser could not reach the production server on port 3001, so live service-worker registration remains unverified. Do not mark this task complete until production PWA runtime verification is available.
+- **Verification:** Live chat open/close, driver-profile prompt, safe non-sensitive question, response rendering and New chat reset were exercised earlier in this session. The manifest rendered from `/manifest.webmanifest` with F1 Pitwall name, standalone metadata and three icon declarations. Regression tests cover the new season totals; lint, TypeScript, all 18 tests and production build passed. The service-worker source was reviewed: it caches same-origin Next static assets and successful navigations for offline fallback; excludes API/admin and third-party requests.
+- **Outstanding:** Retry confirmed the app at port 3000 is a development build, where the registration component intentionally skips registration. A production server started successfully on port 3001, but the in-app browser timed out on both `localhost` and `127.0.0.1`; a separate shell request also timed out. The browser blocks direct navigation to `/sw.js`, and its read-only inspection context does not expose `navigator`, so registration state could not be queried. Live production registration and offline behavior remain unverified; task stays blocked.
 
 ### 17. Responsive design and accessibility — [x]
 
@@ -195,6 +195,13 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Implementation:** Reconciled the race calendar status with its existing recorded live and automated verification; recorded final validation and milestone delivery.
 - **Validation:** Lint, TypeScript, all 18 tests, production build and `git diff --check` passed. Only the two explicitly reviewed frontend files were staged for milestone 17; the checklist-only final record is committed separately.
 - **Delivery:** Frontend-only checklist commit pushed to `origin/frontend-redesign`. Task 16 remains blocked pending production service-worker runtime verification.
+
+### Milestone 19 — PWA runtime verification retry (blocked)
+
+- **Scope:** Recheck task 16 against the hosted development app and a local production build.
+- **Checked:** Port 3000 serves the app and manifest, but the app is in development mode and the service-worker component intentionally returns without registering. Reviewed `public/sw.js` and confirmed its intended shell/static caching and API exclusions.
+- **Attempted:** Production server on port 3001 reported ready, but browser navigation to both `localhost:3001` and `127.0.0.1:3001` timed out; a separate shell request also timed out. The browser blocked direct `/sw.js` navigation and its read-only context does not expose `navigator`.
+- **Result:** Registration/offline behavior cannot be verified in this browser environment. Temporary server was stopped. Task 16 remains `[!]`; no app code changed.
 
 ### Milestone 16 — Functional regression and error-state checks (completed and pushed)
 
