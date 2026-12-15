@@ -3,9 +3,9 @@
 Central progress record for the frontend redesign. Scope is limited to `/frontend`.
 
 **Current branch:** `frontend-redesign`
-**Updated:** 14 Dec 2026
-**Overall completion:** 81% (17 of 21 tasks completed and verified; task 16 remains blocked)
-**Current milestone:** Code cleanup and performance (completed and pushed); stopped after task 18 as requested.
+**Updated:** 15 Dec 2026
+**Overall completion:** 86% (18 of 21 tasks completed and verified; task 16 remains blocked)
+**Current milestone:** Functional regression testing (completed and pushed); starting visual QA.
 
 Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verified · `[!]` Blocked or needs attention.
 
@@ -155,13 +155,13 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** Production build, lint, TypeScript, all 18 tests and diff checks passed. Live Results loaded first; selecting Replay loaded the component and its controls. Before the split, `.next/static/chunks` contained 31 JS files totaling 1,984,501 raw bytes (largest 360,342). After: 33 files totaling 1,995,655 raw bytes (largest unchanged); Replay is isolated in an 18,087-byte chunk. This measures emitted files only; it does not establish total transfer-size or runtime gains.
 - **Outstanding:** No further safe cleanup surfaced in the review. No aggregate bundle-size or runtime performance improvement is claimed.
 
-### 19. Functional regression testing — [-]
+### 19. Functional regression testing — [x]
 
 - **Needs:** Verify preserved workflows, URL parameters, user controls, API data and error/empty states.
 - **Files/routes:** All application routes and existing test suite.
-- **Implementation:** Existing APIs/hooks/business logic have not been intentionally changed.
-- **Verification:** Live checks completed for driver/constructor comparisons, driver stats, constructor data, season expansion, race calendar controls, and all available race result views. A missing-tyre-compound regression case is covered by the unit suite.
-- **Outstanding:** Complete remaining profile workflows, AI/PWA checks and error/empty-state checks.
+- **Implementation:** No route business logic was changed outside the analyst season-stat correction recorded in task 16; API proxy and query-cache behavior remain intact.
+- **Verification:** Rechecked the live driver profile and analyst integration against the exact season totals (P1, 442 points, 10 wins, 18 podiums, 8 poles, one non-finish); New chat reset worked. Invalid race and driver routes showed the expected no-data and not-found states. Race results and URL-restored Replay rendered; previously recorded checks cover comparisons, profiles, calendar, season archive, admin validation and race analysis tabs. Browser error/warning log was empty. All 18 unit tests, lint, TypeScript, production build and diff check passed in task 18. Sync/backfill actions were not submitted.
+- **Outstanding:** Production service-worker runtime verification remains separately tracked as blocked in task 16; no unresolved functional regression found in this pass.
 
 ### 20. Visual QA — [-]
 
@@ -180,6 +180,13 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Outstanding:** Remaining redesign tasks are not started or fully verified; continue only when requested.
 
 ## Milestone log
+
+### Milestone 16 — Functional regression and error-state checks (completed and pushed)
+
+- **Scope:** Existing frontend workflows, analyst integration, race URL state and missing-data routes.
+- **Preserved and checked:** Driver and constructor interactions, standings, calendar, season archive, admin validation, race results/tabs and Replay are covered by prior live route reviews. Rechecked driver-season analyst totals and reset, race URL state, and expected missing-race/missing-driver states. Browser error/warning log was empty.
+- **Validation:** 18 unit tests, lint, TypeScript, production build and `git diff --check` passed after the latest code changes; no code was changed for this verification-only milestone.
+- **Delivery:** Frontend-only checklist commit on `frontend-redesign`.
 
 ### Milestone 15 — Frontend cleanup and on-demand race replay (completed and pushed)
 
