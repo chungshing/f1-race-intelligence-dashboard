@@ -4,8 +4,8 @@ Central progress record for the frontend redesign. Scope is limited to `/fronten
 
 **Current branch:** `frontend-redesign`
 **Updated:** 15 Dec 2026
-**Overall completion:** 90% (19 of 21 tasks completed and verified; task 16 remains blocked)
-**Current milestone:** Visual QA (completed and pushed); final technical validation in progress.
+**Overall completion:** 95% (20 of 21 tasks completed and verified; task 16 remains blocked)
+**Current milestone:** Final technical validation and delivery (completed and pushed).
 
 Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verified · `[!]` Blocked or needs attention.
 
@@ -99,7 +99,7 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** Mercedes vs Ferrari rendered with 23 rounds, summary metrics and three charts; both pickers disabled duplicate selection. At 390 px, each chart used eight spaced round labels, results scrolled within its 341 px region and the page had no horizontal overflow. Desktop view reviewed at 1280 px. Lint, TypeScript, all 15 tests and production build passed.
 - **Outstanding:** Broader route and device review remains in the responsive design task.
 
-### 12. Race calendar — [-]
+### 12. Race calendar — [x]
 
 - **Needs:** Preserve map selection, zoom, previous/next round, calendar selection, next race and result links.
 - **Files/routes:** `/races`, `src/app/races/page.tsx`, `SeasonMap.tsx`, `SeasonList.tsx`, `RaceWeekendCard.tsx`.
@@ -171,13 +171,13 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** The six race tabs, including History, rendered fully after the spacing change. Race Results data and its classification tables loaded. Existing visual evidence covers dashboard mobile, standings tablet and desktop shell, race strategy, Pace, Replay, Race Control, History, calendar, seasons and admin. The original Replay URL was restored after review.
 - **Outstanding:** A fresh admin visual recheck was blocked by invalid local auth credentials; the previously recorded verified admin view remains on file. The persistent analyst launcher may overlap edge content at some mobile scroll positions. No broken routes or console errors were observed in this pass.
 
-### 21. Final technical validation and delivery — [-]
+### 21. Final technical validation and delivery — [x]
 
 - **Needs:** Run lint, TypeScript, tests and production build; review scope/diff; commit and push each verified milestone to the current branch.
 - **Files/routes:** `/frontend` only; current branch `frontend-redesign`; remote `origin`.
-- **Implementation:** All requested redesign tasks through 20 have been completed; final validation is in progress on `frontend-redesign`.
-- **Verification:** Latest lint, TypeScript, all 18 tests (5 files), production build (22 static pages/routes enumerated), and `git diff --check` passed. Visual QA and live regression evidence is recorded in tasks 19–20.
-- **Outstanding:** Review/stage only the reviewed `/frontend` files, commit and push task 20, then record final delivery. PWA service-worker runtime verification remains blocked in task 16.
+- **Implementation:** Tasks 1–15 and 17–21 are completed; the verified race calendar evidence was reconciled from `[-]` to `[x]`. Final technical checks and frontend-only milestone delivery are complete on `frontend-redesign`.
+- **Verification:** Latest lint, TypeScript, all 18 tests (5 files), production build (22 routes/pages enumerated), and `git diff --check` passed. The task 20 diff contained only `REDESIGN_PROGRESS.md` and `src/components/ui/TabBar.tsx`; commit `378efb8` was pushed to `origin/frontend-redesign`. This final checklist update is the only remaining file change in this delivery commit.
+- **Outstanding:** Task 16 remains blocked because the in-app browser could not reach the temporary production server on port 3001; live service-worker registration is therefore still unverified.
 
 ## Milestone log
 
@@ -188,6 +188,13 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Preserved and checked:** Six race views remained available; Results/classification data loaded, and the original Replay route was restored. Screenshots from this and earlier QA passes cover the dashboard, profiles, comparisons, constructors, race analytics, calendar, seasons and admin tools.
 - **Validation:** Lint, TypeScript, all 18 tests, production build and `git diff --check` passed. The History tab is no longer clipped in the refreshed mobile race view.
 - **Delivery:** Frontend-only commit on `frontend-redesign`.
+
+### Milestone 18 — Final technical validation and delivery (completed and pushed)
+
+- **Scope:** Final checklist audit, validation and delivery status.
+- **Implementation:** Reconciled the race calendar status with its existing recorded live and automated verification; recorded final validation and milestone delivery.
+- **Validation:** Lint, TypeScript, all 18 tests, production build and `git diff --check` passed. Only the two explicitly reviewed frontend files were staged for milestone 17; the checklist-only final record is committed separately.
+- **Delivery:** Frontend-only checklist commit pushed to `origin/frontend-redesign`. Task 16 remains blocked pending production service-worker runtime verification.
 
 ### Milestone 16 — Functional regression and error-state checks (completed and pushed)
 
