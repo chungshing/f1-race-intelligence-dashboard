@@ -44,7 +44,7 @@ export function TabBar<T extends string>({
         <div
             role='tablist'
             aria-label={label}
-            className={`flex gap-5 overflow-x-auto border-b border-white/[0.08] pb-px text-sm font-medium scrollbar-none sm:gap-7 ${className}`}
+            className={`flex gap-2 overflow-x-auto border-b border-white/[0.08] pb-px text-sm font-medium scrollbar-none sm:gap-7 ${className}`}
         >
             {tabs.map((tab, index) => {
                 const selected = tab.key === active;

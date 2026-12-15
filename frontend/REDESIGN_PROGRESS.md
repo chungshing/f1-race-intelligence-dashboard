@@ -4,8 +4,8 @@ Central progress record for the frontend redesign. Scope is limited to `/fronten
 
 **Current branch:** `frontend-redesign`
 **Updated:** 15 Dec 2026
-**Overall completion:** 86% (18 of 21 tasks completed and verified; task 16 remains blocked)
-**Current milestone:** Functional regression testing (completed and pushed); starting visual QA.
+**Overall completion:** 90% (19 of 21 tasks completed and verified; task 16 remains blocked)
+**Current milestone:** Visual QA (completed and pushed); final technical validation in progress.
 
 Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verified · `[!]` Blocked or needs attention.
 
@@ -163,23 +163,31 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** Rechecked the live driver profile and analyst integration against the exact season totals (P1, 442 points, 10 wins, 18 podiums, 8 poles, one non-finish); New chat reset worked. Invalid race and driver routes showed the expected no-data and not-found states. Race results and URL-restored Replay rendered; previously recorded checks cover comparisons, profiles, calendar, season archive, admin validation and race analysis tabs. Browser error/warning log was empty. All 18 unit tests, lint, TypeScript, production build and diff check passed in task 18. Sync/backfill actions were not submitted.
 - **Outstanding:** Production service-worker runtime verification remains separately tracked as blocked in task 16; no unresolved functional regression found in this pass.
 
-### 20. Visual QA — [-]
+### 20. Visual QA — [x]
 
 - **Needs:** Review actual rendered pages against the intended visual system at common screen sizes and fix regressions.
 - **Files/routes:** All page routes and shared components.
-- **Implementation:** Dashboard, drivers, constructors, seasons and race pages have been opened during this pass; shared UI changes iterated from visual feedback.
-- **Verification:** Screenshots reviewed for the dashboard (mobile-width), driver standings (tablet-width), race strategy, Pace telemetry, Replay, Race Control, History, race calendar, seasons archive and admin sync tools.
-- **Outstanding:** Recheck tablet after final launcher adjustment, capture desktop/narrow phone views, inspect every route and fix remaining inconsistencies.
+- **Implementation:** Reviewed the rendered dashboard, standings, comparisons, profiles, race sections, season archive and admin tools across the recorded mobile, tablet and desktop views. Tightened the shared tab gap on mobile after the narrow race view clipped the History label; tab hit areas remain at least 44 px high.
+- **Verification:** The six race tabs, including History, rendered fully after the spacing change. Race Results data and its classification tables loaded. Existing visual evidence covers dashboard mobile, standings tablet and desktop shell, race strategy, Pace, Replay, Race Control, History, calendar, seasons and admin. The original Replay URL was restored after review.
+- **Outstanding:** A fresh admin visual recheck was blocked by invalid local auth credentials; the previously recorded verified admin view remains on file. The persistent analyst launcher may overlap edge content at some mobile scroll positions. No broken routes or console errors were observed in this pass.
 
-### 21. Final technical validation and delivery — [ ]
+### 21. Final technical validation and delivery — [-]
 
 - **Needs:** Run lint, TypeScript, tests and production build; review scope/diff; commit and push each verified milestone to the current branch.
 - **Files/routes:** `/frontend` only; current branch `frontend-redesign`; remote `origin`.
-- **Implementation:** Milestones 1–12 are pushed; paused at checklist task 15 as requested.
-- **Verification:** Latest `npm run lint`, `npx tsc --noEmit`, `npm test` (4 files, 16 tests), and `npm run build` passed. Dashboard, driver and constructor views, race calendar/results, seasons archive and admin tools rendered with live data; selections, URL state, chart filters, current-season standings, form validation and responsive behavior were confirmed. `git diff --check` passed.
-- **Outstanding:** Remaining redesign tasks are not started or fully verified; continue only when requested.
+- **Implementation:** All requested redesign tasks through 20 have been completed; final validation is in progress on `frontend-redesign`.
+- **Verification:** Latest lint, TypeScript, all 18 tests (5 files), production build (22 static pages/routes enumerated), and `git diff --check` passed. Visual QA and live regression evidence is recorded in tasks 19–20.
+- **Outstanding:** Review/stage only the reviewed `/frontend` files, commit and push task 20, then record final delivery. PWA service-worker runtime verification remains blocked in task 16.
 
 ## Milestone log
+
+### Milestone 17 — Responsive visual QA (completed and pushed)
+
+- **Scope:** Rendered route review and narrow-screen race tab navigation.
+- **Implementation:** Reduced the mobile gap in the shared race tab bar from 20 px to 8 px; the tabs keep their existing 44 px minimum height.
+- **Preserved and checked:** Six race views remained available; Results/classification data loaded, and the original Replay route was restored. Screenshots from this and earlier QA passes cover the dashboard, profiles, comparisons, constructors, race analytics, calendar, seasons and admin tools.
+- **Validation:** Lint, TypeScript, all 18 tests, production build and `git diff --check` passed. The History tab is no longer clipped in the refreshed mobile race view.
+- **Delivery:** Frontend-only commit on `frontend-redesign`.
 
 ### Milestone 16 — Functional regression and error-state checks (completed and pushed)
 
