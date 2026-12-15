@@ -56,7 +56,7 @@ A floating chat assistant on every page. It's an agent, not a general chatbot: f
 | `get_standings`       | Driver and constructor championships                                                    |
 | `get_session_results` | Classification, grid, places gained, pit stops, stints, safety cars, penalties, weather |
 | `get_race_story`      | Lap-by-lap analysis: position per lap, per-stint pace against the winner                |
-| `get_driver_season`   | A driver's result in every session of the season                                        |
+| `get_driver_season`   | A driver's session results and season totals for wins, podiums, qualifying poles, and non-finishes |
 | `get_team_season`     | A team's points, wins, DNFs, pit stop speed, round-by-round results                     |
 | `get_circuit_history` | Past winners, most successful drivers and teams, winning grid positions                 |
 | `get_driver_career`   | Titles, wins, poles, podiums, race starts                                               |
