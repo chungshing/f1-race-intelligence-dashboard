@@ -4,7 +4,7 @@ Central progress record for the frontend redesign. Scope is limited to `/fronten
 
 **Current branch:** `frontend-redesign`
 **Updated:** 15 Dec 2026
-**Overall completion:** 95% (20 of 21 tasks completed and verified; task 16 remains blocked)
+**Overall completion:** 100% (21 of 21 tasks completed and verified)
 **Current milestone:** Final technical validation and delivery (completed and pushed).
 
 Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verified · `[!]` Blocked or needs attention.
@@ -131,13 +131,13 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Verification:** In the live browser, empty, negative and fractional keys kept Backfill disabled; positive whole-number key 1292 enabled it. Cache refresh showed its status message. Sync and Backfill were not submitted. Lint, TypeScript, all 16 tests, production build and `git diff --check` passed.
 - **Outstanding:** None for admin sync tools.
 
-### 16. Analyst chat, API integrations and PWA — [!]
+### 16. Analyst chat, API integrations and PWA — [x]
 
 - **Needs:** Preserve analyst chat, prefilled prompts, Markdown, message reset, API calls, query cache, service worker and install metadata.
 - **Files/routes:** `src/components/chat/*`, `src/app/api/*`, `src/app/providers.tsx`, `src/components/pwa/RegisterServiceWorker.tsx`, `src/app/manifest.ts`.
 - **Implementation:** Added exact driver-season wins, podiums, qualifying poles and non-finish totals to the analyst tool payload; documented that the model must use these totals as returned. Chat lifecycle and query/API wiring remain intact.
-- **Verification:** Live chat open/close, driver-profile prompt, safe non-sensitive question, response rendering and New chat reset were exercised earlier in this session. The manifest rendered from `/manifest.webmanifest` with F1 Pitwall name, standalone metadata and three icon declarations. Regression tests cover the new season totals; lint, TypeScript, all 18 tests and production build passed. The service-worker source was reviewed: it caches same-origin Next static assets and successful navigations for offline fallback; excludes API/admin and third-party requests.
-- **Outstanding:** Retry confirmed the app at port 3000 is a development build, where the registration component intentionally skips registration. A production server started successfully on port 3001, but the in-app browser timed out on both `localhost` and `127.0.0.1`; a separate shell request also timed out. The browser blocks direct navigation to `/sw.js`, and its read-only inspection context does not expose `navigator`, so registration state could not be queried. Live production registration and offline behavior remain unverified; task stays blocked.
+- **Verification:** Live chat open/close, driver-profile prompt, safe non-sensitive question, response rendering and New chat reset were exercised earlier in this session. The manifest rendered from `/manifest.webmanifest` with F1 Pitwall name, standalone metadata and three icon declarations. Regression tests cover the new season totals; lint, TypeScript, all 18 tests and production build passed. In this retry, started the production build on port 3000, loaded the dashboard and its live data, stopped that server, then reloaded the previously visited dashboard successfully while offline. This verifies the service worker's cached navigation/assets and offline fallback behavior. Browser error/warning log was empty. The service-worker source was reviewed: it caches same-origin Next static assets and successful navigations; excludes API/admin and third-party requests.
+- **Outstanding:** None. Direct inspection of `navigator.serviceWorker` was unavailable in the browser evaluator, but the production offline reload verified the user-visible worker behavior.
 
 ### 17. Responsive design and accessibility — [x]
 
@@ -175,9 +175,9 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 
 - **Needs:** Run lint, TypeScript, tests and production build; review scope/diff; commit and push each verified milestone to the current branch.
 - **Files/routes:** `/frontend` only; current branch `frontend-redesign`; remote `origin`.
-- **Implementation:** Tasks 1–15 and 17–21 are completed; the verified race calendar evidence was reconciled from `[-]` to `[x]`. Final technical checks and frontend-only milestone delivery are complete on `frontend-redesign`.
-- **Verification:** Latest lint, TypeScript, all 18 tests (5 files), production build (22 routes/pages enumerated), and `git diff --check` passed. The task 20 diff contained only `REDESIGN_PROGRESS.md` and `src/components/ui/TabBar.tsx`; commit `378efb8` was pushed to `origin/frontend-redesign`. This final checklist update is the only remaining file change in this delivery commit.
-- **Outstanding:** Task 16 remains blocked because the in-app browser could not reach the temporary production server on port 3001; live service-worker registration is therefore still unverified.
+- **Implementation:** Tasks 1–21 are completed; final technical checks and frontend-only milestone delivery are complete on `frontend-redesign`.
+- **Verification:** Latest lint, TypeScript, all 18 tests (5 files), production build (22 routes/pages enumerated), and `git diff --check` passed. Task 16 was verified in the production browser through a successful offline reload with the server stopped. The task 20 diff contained only `REDESIGN_PROGRESS.md` and `src/components/ui/TabBar.tsx`; commit `378efb8` was pushed to `origin/frontend-redesign`. This final checklist update is the only remaining file change in this delivery commit.
+- **Outstanding:** None.
 
 ## Milestone log
 
@@ -196,12 +196,19 @@ Status key: `[ ]` Not started · `[-]` In progress · `[x]` Completed and verifi
 - **Validation:** Lint, TypeScript, all 18 tests, production build and `git diff --check` passed. Only the two explicitly reviewed frontend files were staged for milestone 17; the checklist-only final record is committed separately.
 - **Delivery:** Frontend-only checklist commit pushed to `origin/frontend-redesign`. Task 16 remains blocked pending production service-worker runtime verification.
 
-### Milestone 19 — PWA runtime verification retry (blocked)
+### Milestone 19 — PWA runtime verification retry (blocked; superseded by milestone 20)
 
 - **Scope:** Recheck task 16 against the hosted development app and a local production build.
 - **Checked:** Port 3000 serves the app and manifest, but the app is in development mode and the service-worker component intentionally returns without registering. Reviewed `public/sw.js` and confirmed its intended shell/static caching and API exclusions.
 - **Attempted:** Production server on port 3001 reported ready, but browser navigation to both `localhost:3001` and `127.0.0.1:3001` timed out; a separate shell request also timed out. The browser blocked direct `/sw.js` navigation and its read-only context does not expose `navigator`.
 - **Result:** Registration/offline behavior cannot be verified in this browser environment. Temporary server was stopped. Task 16 remains `[!]`; no app code changed.
+
+### Milestone 20 — Production PWA offline verification (completed and pushed)
+
+- **Scope:** Verify task 16's service-worker behavior using the production build on port 3000.
+- **Checked:** Loaded the production dashboard with live data, stopped only the production server started for this check, and reloaded the visited dashboard successfully while offline. This confirms the cached navigation and assets plus offline fallback behavior. Restored the browser to the original UAE Race Replay URL and restarted the production server on port 3000.
+- **Validation:** Browser error/warning log was empty. No application source changed; this checklist records behavioral verification. Direct `navigator.serviceWorker` introspection was unavailable in the browser evaluator.
+- **Delivery:** Frontend-only checklist commit pushed to `origin/frontend-redesign`.
 
 ### Milestone 16 — Functional regression and error-state checks (completed and pushed)
 
