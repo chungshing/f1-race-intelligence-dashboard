@@ -2,6 +2,7 @@ package com.f1dashboard.backend.service;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -31,6 +32,7 @@ import com.f1dashboard.backend.dto.OpenF1WeatherDto;
 import com.f1dashboard.backend.model.DriverResult;
 import com.f1dashboard.backend.model.DriverStanding;
 import com.f1dashboard.backend.model.Lap;
+import com.f1dashboard.backend.model.LapId;
 import com.f1dashboard.backend.model.PitStop;
 import com.f1dashboard.backend.model.RaceControlEvent;
 import com.f1dashboard.backend.model.RaceResult;
@@ -54,6 +56,9 @@ public class OpenF1Service {
 
     @Value("${openf1.api.baseUrl:https://api.openf1.org/v1}")
     private String openF1BaseUrl;
+
+    @Value("${lap.refresh.window.hours:36}")
+    private int lapRefreshWindowHours;
 
     private final RestClient restClient;
     private final RaceWeekendRepository raceWeekendRepository;
@@ -692,9 +697,15 @@ public class OpenF1Service {
                             dto.getSegments_sector_3()))
                     .toList();
 
-            // Save everything into Supabase in a high-speed batch transaction
-            log.info("Successfully cached {} lap entries to Supabase for session {}", mappedLaps.size(), sessionKey);
-            return lapRepository.saveAll(mappedLaps);
+            Map<LapId, Lap> cachedById = lapRepository.findByIdSessionKey(sessionKey).stream()
+                    .filter(lap -> lap.getId() != null)
+                    .collect(Collectors.toMap(Lap::getId, lap -> lap, (a, b) -> a));
+            List<Lap> mergedLaps = mappedLaps.stream()
+                    .map(fresh -> mergeLap(cachedById.get(fresh.getId()), fresh))
+                    .toList();
+
+            log.info("Refreshing {} lap entries for session {}", mergedLaps.size(), sessionKey);
+            return lapRepository.saveAll(mergedLaps);
 
         } catch (RestClientException e) {
             log.error("Failed to execute sync for session database rows: {}", sessionKey, e);
@@ -703,17 +714,50 @@ public class OpenF1Service {
     }
 
     public List<Lap> getCachedSessionLaps(int sessionKey) {
-        // 1. Try to load from your Supabase cache layer first
         List<Lap> localRecords = lapRepository.findByIdSessionKey(sessionKey);
 
         if (!localRecords.isEmpty()) {
-            log.info("Cache hit: Loaded {} laps from Supabase for session {}", localRecords.size(), sessionKey);
-            return localRecords;
+            OffsetDateTime refreshCutoff = OffsetDateTime.now().minus(lapRefreshWindowHours, ChronoUnit.HOURS);
+            boolean mayStillGainData = localRecords.stream()
+                    .anyMatch(lap -> lap.getDateStart() == null || !lap.getDateStart().isBefore(refreshCutoff));
+            if (!mayStillGainData) {
+                log.info("Cache hit: {} historical laps loaded for session {}", localRecords.size(), sessionKey);
+                return localRecords;
+            }
+
+            log.info("Refreshing recent cached laps for session {}", sessionKey);
+            List<Lap> refreshed = fetchSessionLapTelemetry(sessionKey);
+            return refreshed.isEmpty() ? localRecords : refreshed;
         }
 
-        // 2. Cache miss: Fetch live from OpenF1, save to Supabase, and return
         log.info("Cache miss: Syncing lap data from OpenF1 for session {}", sessionKey);
         return fetchSessionLapTelemetry(sessionKey);
+    }
+
+    private Lap mergeLap(Lap cached, Lap fresh) {
+        if (cached == null) {
+            return fresh;
+        }
+        if (fresh.getMeetingKey() == null || fresh.getMeetingKey() == 0) fresh.setMeetingKey(cached.getMeetingKey());
+        if (fresh.getDateStart() == null) fresh.setDateStart(cached.getDateStart());
+        if (fresh.getDurationSector1() == null) fresh.setDurationSector1(cached.getDurationSector1());
+        if (fresh.getDurationSector2() == null) fresh.setDurationSector2(cached.getDurationSector2());
+        if (fresh.getDurationSector3() == null) fresh.setDurationSector3(cached.getDurationSector3());
+        if (fresh.getLapDuration() == null) fresh.setLapDuration(cached.getLapDuration());
+        if (fresh.getI1Speed() == null) fresh.setI1Speed(cached.getI1Speed());
+        if (fresh.getI2Speed() == null) fresh.setI2Speed(cached.getI2Speed());
+        if (fresh.getStSpeed() == null) fresh.setStSpeed(cached.getStSpeed());
+        fresh.setPitOutLap(fresh.isPitOutLap() || cached.isPitOutLap());
+        if (fresh.getSegmentsSector1() == null || fresh.getSegmentsSector1().isEmpty()) {
+            fresh.setSegmentsSector1(cached.getSegmentsSector1());
+        }
+        if (fresh.getSegmentsSector2() == null || fresh.getSegmentsSector2().isEmpty()) {
+            fresh.setSegmentsSector2(cached.getSegmentsSector2());
+        }
+        if (fresh.getSegmentsSector3() == null || fresh.getSegmentsSector3().isEmpty()) {
+            fresh.setSegmentsSector3(cached.getSegmentsSector3());
+        }
+        return fresh;
     }
 
     private Integer parsePosition(Object raw) {
