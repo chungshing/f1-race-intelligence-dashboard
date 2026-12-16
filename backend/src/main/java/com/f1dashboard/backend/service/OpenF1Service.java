@@ -3,6 +3,7 @@ package com.f1dashboard.backend.service;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -18,6 +19,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientResponseException;
 
 import com.f1dashboard.backend.dto.OpenF1ChampionshipDto;
 import com.f1dashboard.backend.dto.OpenF1DriverDto;
@@ -82,10 +85,37 @@ public class OpenF1Service {
     }
 
     private <T> T get(String url, Class<T> responseType) {
-        return restClient.get()
-                .uri(url)
-                .retrieve()
-                .body(responseType);
+        for (int attempt = 1; attempt <= 2; attempt++) {
+            try {
+                return restClient.get()
+                        .uri(url)
+                        .retrieve()
+                        .body(responseType);
+            } catch (RestClientException e) {
+                if (attempt == 2 || !isRetryable(e)) {
+                    throw e;
+                }
+                log.warn("Retrying transient OpenF1 request after attempt {}: {}", attempt, url);
+                try {
+                    Thread.sleep(Duration.ofMillis(750).toMillis());
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
+        }
+        return null;
+    }
+
+    private boolean isRetryable(RestClientException exception) {
+        if (exception instanceof ResourceAccessException) {
+            return true;
+        }
+        if (exception instanceof RestClientResponseException response) {
+            return response.getStatusCode().is5xxServerError()
+                    || response.getStatusCode().value() == 429;
+        }
+        return false;
     }
 
     private void delayBetweenRequests() {

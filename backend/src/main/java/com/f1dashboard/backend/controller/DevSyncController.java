@@ -19,9 +19,12 @@ public class DevSyncController {
     }
 
     @GetMapping("/force-sync")
-    public String triggerManualSync() {
-        // Explicitly executes the internal data pipeline code on command
+    public org.springframework.http.ResponseEntity<String> triggerManualSync() {
+        if (!syncScheduler.reserveSyncRun()) {
+            return org.springframework.http.ResponseEntity.status(409).body("A pipeline sync is already running.");
+        }
         syncScheduler.syncDataPipeline();
-        return "F1 background pipeline synchronization manually triggered!";
+        return org.springframework.http.ResponseEntity.accepted()
+                .body("Sync accepted. Check /api/v1/automation/status for completion.");
     }
 }

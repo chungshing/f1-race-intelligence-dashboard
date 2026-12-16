@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -45,10 +46,25 @@ public class ProductionSyncController {
                     .body("Unauthorized: Invalid execution token.");
         }
 
-        syncScheduler.syncDataPipeline();
+        if (!syncScheduler.reserveSyncRun()) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("A pipeline sync is already running.");
+        }
+        try {
+            syncScheduler.syncDataPipeline();
+        } catch (RuntimeException e) {
+            syncScheduler.cancelReservedSync("The pipeline could not be queued.");
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body("The pipeline could not be queued.");
+        }
 
         return ResponseEntity.accepted()
-                .body("F1 pipeline synchronization started in the background.");
+                .body("Sync accepted. Check /api/v1/automation/status for completion.");
+    }
+
+    @GetMapping("/status")
+    public ResponseEntity<F1SyncScheduler.SyncRunStatus> syncStatus() {
+        return ResponseEntity.ok(syncScheduler.getSyncRunStatus());
     }
 
     @PostMapping("/backfill/{meetingKey}")
