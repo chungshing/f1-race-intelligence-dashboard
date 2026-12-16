@@ -94,7 +94,7 @@ public class F1DataWriter {
                 .map(result -> result.getSessionKey())
                 .collect(Collectors.toSet()));
         retainedRaceSessions.stream()
-                .map(Map.Entry::getKey)
+                .map(entry -> entry.getKey())
                 .forEach(retainedHistoricalSessions::add);
 
         Set<Integer> retainedKeys = new HashSet<>(activeKeys);

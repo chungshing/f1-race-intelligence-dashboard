@@ -150,8 +150,9 @@ public class OpenF1Service {
         }
 
         Set<Integer> staleTestingKeys = raceWeekendRepository.findByYear(year).stream()
+                .filter(Objects::nonNull)
                 .filter(weekend -> !hasGrandPrixSession(weekend.getSessions()))
-                .map(RaceWeekend::getMeetingKey)
+                .map(weekend -> weekend.getMeetingKey())
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
         staleTestingKeys.addAll(snapshot.cancelledMeetingKeys());
@@ -307,7 +308,7 @@ public class OpenF1Service {
                     .filter(entry -> entry.getValue().stream()
                             .filter(session -> isGrandPrixSession(session.getSession_name()))
                             .allMatch(session -> Boolean.TRUE.equals(session.getIs_cancelled())))
-                    .map(Map.Entry::getKey)
+                    .map(entry -> entry.getKey())
                     .collect(Collectors.toSet());
 
             List<RaceWeekend> weekends = grouped.entrySet().stream()
@@ -379,9 +380,9 @@ public class OpenF1Service {
     private static String firstSessionStart(RaceWeekend weekend) {
         return weekend.getSessions() == null ? null : weekend.getSessions().stream()
                 .filter(Objects::nonNull)
-                .map(RaceSession::getDateStart)
+                .map(session -> session.getDateStart())
                 .filter(Objects::nonNull)
-                .min(String::compareTo)
+                .min(Comparator.naturalOrder())
                 .orElse(null);
     }
 
@@ -588,7 +589,7 @@ public class OpenF1Service {
                             return false;
                         }
                     })
-                    .sorted(Comparator.comparing(OpenF1SessionDto::getDate_start,
+                    .sorted(Comparator.comparing((OpenF1SessionDto session) -> session.getDate_start(),
                             Comparator.nullsLast(Comparator.naturalOrder())))
                     .toList();
 
@@ -729,7 +730,7 @@ public class OpenF1Service {
 
             Map<LapId, Lap> cachedById = lapRepository.findByIdSessionKey(sessionKey).stream()
                     .filter(lap -> lap.getId() != null)
-                    .collect(Collectors.toMap(Lap::getId, lap -> lap, (a, b) -> a));
+                    .collect(Collectors.toMap(lap -> lap.getId(), lap -> lap, (a, b) -> a));
             List<Lap> mergedLaps = mappedLaps.stream()
                     .map(fresh -> mergeLap(cachedById.get(fresh.getId()), fresh))
                     .toList();
