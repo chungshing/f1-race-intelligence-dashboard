@@ -2,16 +2,77 @@ name: Sync F1 results after race sessions
 
 on:
   schedule:
-    # Check four times per day from Friday through Monday UTC. The guard below
-    # only triggers the backend after a Race/Sprint session has ended.
-    - cron: '0 */6 * * 5,6,0,1'
-  workflow_dispatch:
-    inputs:
-      season_year:
-        description: Season year to inspect
-        required: true
-        default: '2027'
-        type: string
+    # Exact OpenF1 2027 Race/Sprint end times in UTC, first sync at +10 minutes,
+    # then one delayed refresh at +6h10m for late classifications/stop times.
+    # These entries do not run on other weekends. Update them if the calendar changes.
+    - cron: '10 13 13 3 *'
+    - cron: '10 19 13 3 *'
+    - cron: '10 17 14 3 *'
+    - cron: '10 23 14 3 *'
+    - cron: '10 20 21 3 *'
+    - cron: '10 2 22 3 *'
+    - cron: '10 3 3 4 *'
+    - cron: '10 9 3 4 *'
+    - cron: '10 7 4 4 *'
+    - cron: '10 13 4 4 *'
+    - cron: '10 3 10 4 *'
+    - cron: '10 9 10 4 *'
+    - cron: '10 8 11 4 *'
+    - cron: '10 14 11 4 *'
+    - cron: '10 9 18 4 *'
+    - cron: '10 15 18 4 *'
+    - cron: '10 22 2 5 *'
+    - cron: '10 4 3 5 *'
+    - cron: '10 17 22 5 *'
+    - cron: '10 23 22 5 *'
+    - cron: '10 21 23 5 *'
+    - cron: '10 3 24 5 *'
+    - cron: '10 11 5 6 *'
+    - cron: '10 17 5 6 *'
+    - cron: '10 15 6 6 *'
+    - cron: '10 21 6 6 *'
+    - cron: '10 16 20 6 *'
+    - cron: '10 22 20 6 *'
+    - cron: '10 12 3 7 *'
+    - cron: '10 18 3 7 *'
+    - cron: '10 16 4 7 *'
+    - cron: '10 22 4 7 *'
+    - cron: '10 15 11 7 *'
+    - cron: '10 21 11 7 *'
+    - cron: '10 15 25 7 *'
+    - cron: '10 21 25 7 *'
+    - cron: '10 15 1 8 *'
+    - cron: '10 21 1 8 *'
+    - cron: '10 11 4 9 *'
+    - cron: '10 17 4 9 *'
+    - cron: '10 15 5 9 *'
+    - cron: '10 21 5 9 *'
+    - cron: '10 15 12 9 *'
+    - cron: '10 21 12 9 *'
+    - cron: '10 13 26 9 *'
+    - cron: '10 19 26 9 *'
+    - cron: '10 14 3 10 *'
+    - cron: '10 20 3 10 *'
+    - cron: '10 14 10 10 *'
+    - cron: '10 20 10 10 *'
+    - cron: '10 22 24 10 *'
+    - cron: '10 4 25 10 *'
+    - cron: '10 22 31 10 *'
+    - cron: '10 4 1 11 *'
+    - cron: '10 15 6 11 *'
+    - cron: '10 21 6 11 *'
+    - cron: '10 19 7 11 *'
+    - cron: '10 1 8 11 *'
+    - cron: '10 6 21 11 *'
+    - cron: '10 12 21 11 *'
+    - cron: '10 15 4 12 *'
+    - cron: '10 21 4 12 *'
+    - cron: '10 18 5 12 *'
+    - cron: '10 0 6 12 *'
+    - cron: '10 11 11 12 *'
+    - cron: '10 17 11 12 *'
+    - cron: '10 15 12 12 *'
+    - cron: '10 21 12 12 *'
 
 permissions:
   contents: read
@@ -27,9 +88,9 @@ jobs:
     env:
       BACKEND_BASE_URL: ${{ vars.BACKEND_BASE_URL || 'https://f1-race-intelligence-dashboard.onrender.com' }}
       CRON_SECRET_TOKEN: ${{ secrets.CRON_SECRET_TOKEN }}
-      SEASON_YEAR: ${{ github.event_name == 'workflow_dispatch' && inputs.season_year || '2027' }}
+      SEASON_YEAR: '2027'
     steps:
-      - name: Check for a recently completed Race or Sprint
+      - name: Confirm the scheduled session has ended
         id: recent-session
         shell: bash
         run: |
@@ -64,7 +125,7 @@ jobs:
                   candidates.append((end, session))
 
           if not candidates:
-              print(f"No completed Race/Sprint sessions in the last 12 hours for {year}; skipping backend sync.")
+              print(f"No completed Race/Sprint session in the 12-hour schedule window for {year}; skipping.")
               with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
                   output.write("run_sync=false\n")
               sys.exit(0)
