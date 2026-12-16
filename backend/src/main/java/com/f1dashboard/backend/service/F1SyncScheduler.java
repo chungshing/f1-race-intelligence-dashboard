@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
@@ -36,6 +37,9 @@ public class F1SyncScheduler {
     private final F1DataWriter dataWriter;
     private final DriverIdentityRepository identityRepo;
     private final RaceResultRepository raceResultRepo;
+
+    @Value("${f1.season.year:0}")
+    private int configuredSeasonYear;
 
     public F1SyncScheduler(OpenF1Service openF1Service, F1DataWriter dataWriter,
             DriverIdentityRepository identityRepo, RaceResultRepository raceResultRepo) {
@@ -220,19 +224,24 @@ public class F1SyncScheduler {
     public List<RaceResult> syncCalendarAndResults() {
         try {
             int currentYear = Year.now().getValue();
+            int seasonYear = configuredSeasonYear > 0 ? configuredSeasonYear : currentYear;
+            Set<Integer> calendarYears = new java.util.TreeSet<>(List.of(currentYear, currentYear + 1, seasonYear));
 
-            List<RaceWeekend> weekends = openF1Service.getCachedWeekends(currentYear);
-            if (weekends == null) {
-                weekends = List.of();
+            int weekendCount = 0;
+            for (Integer year : calendarYears) {
+                List<RaceWeekend> weekends = openF1Service.getCachedWeekends(year);
+                weekendCount += weekends == null ? 0 : weekends.size();
+                log.info("Calendar validation complete for {}. Total weekends tracked: {}",
+                        year, weekends == null ? 0 : weekends.size());
             }
-            log.info("Calendar validation complete. Total weekends tracked: {}", weekends.size());
 
             List<RaceResult> weekendResults = openF1Service.getCachedWeekendResults(null);
             if (weekendResults == null) {
                 weekendResults = List.of();
             }
 
-            log.info("Successfully synchronized {} session classifications.", weekendResults.size());
+            log.info("Season calendars checked for {} weekend entries; synchronized {} session classifications.",
+                    weekendCount, weekendResults.size());
             return weekendResults;
         } catch (Exception e) {
             log.error("Calendar/results sync failed.", e);

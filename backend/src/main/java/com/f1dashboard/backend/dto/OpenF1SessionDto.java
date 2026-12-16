@@ -16,4 +16,6 @@ public class OpenF1SessionDto {
 
     private String date_start;
     private String date_end;
+
+    private Boolean is_cancelled;
 }

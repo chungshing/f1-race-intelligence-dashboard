@@ -4,7 +4,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface RaceWeekendRepository extends JpaRepository<RaceWeekend, Integer> {
-    List<RaceWeekend> findByYear(int year); // Extends filtering capabilities
-
-    void deleteAllByMeetingKeyNotIn(List<Integer> meetingKeys);
+    List<RaceWeekend> findByYear(int year);
 }

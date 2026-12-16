@@ -103,18 +103,29 @@ public class OpenF1Service {
 
     public List<RaceWeekend> getCachedWeekends(int year) {
         log.info("Validating race calendar for year {} with live data source...", year);
-        List<RaceWeekend> liveWeekends = fetchRaceWeekends(year);
+        RaceCalendarSnapshot snapshot = fetchRaceCalendar(year);
 
-        if (!liveWeekends.isEmpty()) {
-            raceWeekendRepository.saveAll(liveWeekends);
-            List<Integer> currentMeetingKeys = liveWeekends.stream()
-                    .map(weekend -> weekend.getMeetingKey())
-                    .toList();
-            raceWeekendRepository.deleteAllByMeetingKeyNotIn(currentMeetingKeys);
-            return liveWeekends;
+        if (!snapshot.available()) {
+            log.warn("Live calendar fetch was unavailable or empty. Falling back to local records for {}.", year);
+            return raceWeekendRepository.findByYear(year);
         }
 
-        log.warn("Live calendar fetch was empty. Falling back to local records.");
+        if (!snapshot.weekends().isEmpty()) {
+            raceWeekendRepository.saveAll(snapshot.weekends());
+        }
+
+        Set<Integer> staleTestingKeys = raceWeekendRepository.findByYear(year).stream()
+                .filter(weekend -> !hasGrandPrixSession(weekend.getSessions()))
+                .map(RaceWeekend::getMeetingKey)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        staleTestingKeys.addAll(snapshot.cancelledMeetingKeys());
+        if (!staleTestingKeys.isEmpty()) {
+            log.info("Removing {} confirmed non-race or cancelled meetings from year {}.",
+                    staleTestingKeys.size(), year);
+            raceWeekendRepository.deleteAllById(staleTestingKeys);
+        }
+
         return raceWeekendRepository.findByYear(year);
     }
 
@@ -224,37 +235,60 @@ public class OpenF1Service {
     }
 
     public List<RaceWeekend> fetchRaceWeekends(int year) {
+        return fetchRaceCalendar(year).weekends();
+    }
+
+    private RaceCalendarSnapshot fetchRaceCalendar(int year) {
         try {
-            // 1. Fetch OpenF1 Sessions
             String sessionUrl = openF1BaseUrl + "/sessions?year=" + year;
             delayBetweenRequests();
             OpenF1SessionDto[] sessions = get(sessionUrl, OpenF1SessionDto[].class);
 
             if (sessions == null || sessions.length == 0)
-                return List.of();
+                return new RaceCalendarSnapshot(List.of(), Set.of(), false);
 
-            // 2. Fetch OpenF1 Meetings to extract visual images
-            String meetingUrl = openF1BaseUrl + "/meetings?year=" + year;
-            delayBetweenRequests();
-            OpenF1MeetingDto[] meetings = get(meetingUrl, OpenF1MeetingDto[].class);
+            OpenF1MeetingDto[] meetings = null;
+            try {
+                String meetingUrl = openF1BaseUrl + "/meetings?year=" + year;
+                delayBetweenRequests();
+                meetings = get(meetingUrl, OpenF1MeetingDto[].class);
+            } catch (Exception e) {
+                log.warn("Meeting metadata unavailable for year {}; keeping calendar without images.", year, e);
+            }
 
-            // Map meetings by meeting_key for O(1) instant lookup
             Map<Integer, OpenF1MeetingDto> meetingMap = (meetings == null) ? Map.of()
                     : Arrays.stream(meetings)
                             .filter(Objects::nonNull)
+                            .filter(meeting -> meeting.getMeeting_key() != null)
                             .collect(Collectors.toMap(m -> m.getMeeting_key(), m -> m, (m1, m2) -> m1));
 
-            // 3. Group sessions by meeting key exactly as you did before
             Map<Integer, List<OpenF1SessionDto>> grouped = Arrays.stream(sessions)
                     .filter(Objects::nonNull)
+                    .filter(session -> session.getMeeting_key() != null)
                     .collect(Collectors.groupingBy(session -> session.getMeeting_key()));
 
-            return grouped.entrySet().stream()
+            Set<Integer> cancelledMeetingKeys = grouped.entrySet().stream()
+                    .filter(entry -> entry.getValue().stream().anyMatch(session -> isGrandPrixSession(session.getSession_name())))
+                    .filter(entry -> entry.getValue().stream()
+                            .filter(session -> isGrandPrixSession(session.getSession_name()))
+                            .allMatch(session -> Boolean.TRUE.equals(session.getIs_cancelled())))
+                    .map(Map.Entry::getKey)
+                    .collect(Collectors.toSet());
+
+            List<RaceWeekend> weekends = grouped.entrySet().stream()
+                    .filter(entry -> entry.getValue().stream()
+                            .anyMatch(session -> isGrandPrixSession(session.getSession_name())
+                                    && !Boolean.TRUE.equals(session.getIs_cancelled())))
                     .map(entry -> {
-                        List<OpenF1SessionDto> list = entry.getValue();
+                        List<OpenF1SessionDto> list = entry.getValue().stream()
+                                .filter(session -> !Boolean.TRUE.equals(session.getIs_cancelled()))
+                                .filter(session -> session.getSession_name() != null)
+                                .toList();
+                        if (list.isEmpty()) {
+                            return null;
+                        }
                         OpenF1SessionDto first = list.get(0);
 
-                        // Grab the visuals from our map using the meeting key
                         OpenF1MeetingDto meetingDetails = meetingMap.get(entry.getKey());
                         String circuitImg = (meetingDetails != null) ? meetingDetails.getCircuit_image() : null;
                         String countryFlg = (meetingDetails != null) ? meetingDetails.getCountry_flag() : null;
@@ -267,7 +301,6 @@ public class OpenF1Service {
                                         Comparator.nullsLast((left, right) -> left.compareTo(right))))
                                 .toList();
 
-                        // Map down into our unified entity row
                         return new RaceWeekend(
                                 entry.getKey(),
                                 first.getCountry_name(),
@@ -278,15 +311,46 @@ public class OpenF1Service {
                                 circuitTyp,
                                 mappedSessions);
                     })
-                    .sorted(Comparator.comparing(w -> w.getSessions().stream()
-                            .map(session -> session.getDateStart())
-                            .filter(Objects::nonNull)
-                            .min((left, right) -> left.compareTo(right))
-                            .orElse("9999-12-31")))
+                    .filter(Objects::nonNull)
+                    .sorted(Comparator.comparing(OpenF1Service::firstSessionStart,
+                            Comparator.nullsLast(Comparator.naturalOrder())))
                     .toList();
+            return new RaceCalendarSnapshot(weekends, cancelledMeetingKeys, true);
         } catch (Exception e) {
             log.warn("Race calendar unavailable", e);
-            return List.of();
+            return new RaceCalendarSnapshot(List.of(), Set.of(), false);
+        }
+    }
+
+    private static boolean isGrandPrixSession(String sessionName) {
+        if (sessionName == null) {
+            return false;
+        }
+        String normalized = sessionName.trim();
+        return normalized.equalsIgnoreCase("Race")
+                || normalized.equalsIgnoreCase("Sprint")
+                || normalized.equalsIgnoreCase("Sprint Race");
+    }
+
+    private static boolean hasGrandPrixSession(List<RaceSession> sessions) {
+        return sessions != null && sessions.stream()
+                .anyMatch(session -> session != null && isGrandPrixSession(session.getSessionName()));
+    }
+
+    private static String firstSessionStart(RaceWeekend weekend) {
+        return weekend.getSessions() == null ? null : weekend.getSessions().stream()
+                .filter(Objects::nonNull)
+                .map(RaceSession::getDateStart)
+                .filter(Objects::nonNull)
+                .min(String::compareTo)
+                .orElse(null);
+    }
+
+    private record RaceCalendarSnapshot(List<RaceWeekend> weekends, Set<Integer> cancelledMeetingKeys,
+            boolean available) {
+        private RaceCalendarSnapshot {
+            weekends = List.copyOf(weekends);
+            cancelledMeetingKeys = Set.copyOf(cancelledMeetingKeys);
         }
     }
 
