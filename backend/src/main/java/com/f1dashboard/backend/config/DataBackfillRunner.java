@@ -3,6 +3,8 @@ package com.f1dashboard.backend.config;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
@@ -45,7 +47,14 @@ public class DataBackfillRunner implements CommandLineRunner {
         log.info(">>> Starting full historical season backfill for {}...", year);
 
         try {
-            openF1Service.getCachedWeekends(year);
+            Set<Integer> raceMeetingKeys = openF1Service.getCachedWeekends(year).stream()
+                    .map(weekend -> weekend.getMeetingKey())
+                    .filter(java.util.Objects::nonNull)
+                    .collect(Collectors.toSet());
+            if (raceMeetingKeys.isEmpty()) {
+                log.warn("No active Grand Prix meetings found for {}; nothing to resync.", year);
+                return;
+            }
             String url = openF1BaseUrl + "/sessions?year=" + year;
             OpenF1SessionDto[] sessions = restClient.get()
                     .uri(url)
@@ -62,7 +71,9 @@ public class DataBackfillRunner implements CommandLineRunner {
 
             for (OpenF1SessionDto session : sessions) {
                 Integer sessionKey = session.getSession_key();
-                if (sessionKey == null || Boolean.TRUE.equals(session.getIs_cancelled())) {
+                if (sessionKey == null || session.getMeeting_key() == null
+                        || !raceMeetingKeys.contains(session.getMeeting_key())
+                        || Boolean.TRUE.equals(session.getIs_cancelled())) {
                     continue;
                 }
 
@@ -85,6 +96,7 @@ public class DataBackfillRunner implements CommandLineRunner {
 
                 if (!results.isEmpty()) {
                     RaceResult fetched = results.get(0);
+                    boolean strategySession = isStrategySession(fetched.getSessionName());
 
                     raceResultRepository.findById(sessionKey).ifPresentOrElse(existing -> {
 
@@ -93,12 +105,16 @@ public class DataBackfillRunner implements CommandLineRunner {
                             fetched.setClassification(existing.getClassification());
                         }
 
-                        if (fetched.getPitStops() == null || fetched.getPitStops().isEmpty()) {
-                            fetched.setPitStops(existing.getPitStops());
-                        }
-
-                        if (fetched.getStints() == null || fetched.getStints().isEmpty()) {
-                            fetched.setStints(existing.getStints());
+                        if (strategySession) {
+                            if (fetched.getPitStops() == null || fetched.getPitStops().isEmpty()) {
+                                fetched.setPitStops(existing.getPitStops());
+                            }
+                            if (fetched.getStints() == null || fetched.getStints().isEmpty()) {
+                                fetched.setStints(existing.getStints());
+                            }
+                        } else {
+                            fetched.setPitStops(List.of());
+                            fetched.setStints(List.of());
                         }
 
                         if (fetched.getWeather() == null || fetched.getWeather().isEmpty()) {
@@ -134,5 +150,11 @@ public class DataBackfillRunner implements CommandLineRunner {
             }
         }
         return configuredSeasonYear > 0 ? configuredSeasonYear : java.time.Year.now().getValue();
+    }
+
+    private boolean isStrategySession(String sessionName) {
+        return sessionName != null && ("Race".equalsIgnoreCase(sessionName.trim())
+                || "Sprint".equalsIgnoreCase(sessionName.trim())
+                || "Sprint Race".equalsIgnoreCase(sessionName.trim()));
     }
 }
