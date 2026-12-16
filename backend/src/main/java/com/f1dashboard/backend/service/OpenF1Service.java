@@ -536,12 +536,22 @@ public class OpenF1Service {
 
             List<OpenF1SessionDto> completedSessions = Arrays.stream(weekendSessions)
                     .filter(Objects::nonNull)
-                    .filter(s -> s.getDate_start() != null && s.getSession_key() != null)
+                    .filter(s -> s.getSession_key() != null)
+                    .filter(s -> !Boolean.TRUE.equals(s.getIs_cancelled()))
                     .filter(s -> {
-                        Instant sessionStart = OffsetDateTime.parse(s.getDate_start()).toInstant();
-                        return sessionStart.isBefore(now);
+                        if (s.getDate_end() == null) {
+                            return false;
+                        }
+                        try {
+                            return OffsetDateTime.parse(s.getDate_end()).toInstant().isBefore(now);
+                        } catch (Exception dateEx) {
+                            log.warn("Skipping session {} because date_end could not be parsed: {}",
+                                    s.getSession_key(), s.getDate_end());
+                            return false;
+                        }
                     })
-                    .sorted(Comparator.comparing(session -> session.getDate_start()))
+                    .sorted(Comparator.comparing(OpenF1SessionDto::getDate_start,
+                            Comparator.nullsLast(Comparator.naturalOrder())))
                     .toList();
 
             for (OpenF1SessionDto session : completedSessions) {
@@ -603,56 +613,40 @@ public class OpenF1Service {
             return localRecords;
         }
 
-        // 3. Check for structural updates OR content changes
-        Set<Integer> localKeys = localRecords.stream()
+        log.info("Refreshing {} session records for meeting {} (forceRefresh={}).", liveResults.size(), meetingKey,
+                forceRefresh);
+        List<RaceResult> mergedResults = liveResults.stream()
                 .filter(Objects::nonNull)
-                .map(result -> result.getSessionKey())
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        Set<Integer> liveKeys = liveResults.stream()
-                .filter(Objects::nonNull)
-                .map(result -> result.getSessionKey())
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        boolean cacheNeedsRefresh = forceRefresh || !localKeys.equals(liveKeys) ||
-                localRecords.stream()
-                        .filter(r -> r.getSessionName() != null
-                                && !r.getSessionName().toLowerCase().contains("practice"))
-                        .anyMatch(r -> (r.getWeather() == null || r.getWeather().isEmpty()) ||
-                                (r.getRaceControl() == null || r.getRaceControl().isEmpty()));
+                .filter(live -> live.getSessionKey() != null)
+                .map(live -> raceResultRepository.findById(live.getSessionKey())
+                        .map(local -> mergeSessionResult(local, live))
+                        .orElse(live))
+                .toList();
 
-        if (cacheNeedsRefresh) {
-            log.info("Cache updates detected. Upserting fresh matrices to database...");
+        raceResultRepository.saveAllAndFlush(mergedResults);
+        return raceResultRepository.findByMeetingKey(meetingKey);
+    }
 
-            // UPSERT STRATEGY: Update existing rows correctly by mapping arrays to old
-            // records
-            for (RaceResult live : liveResults) {
-                raceResultRepository.findById(live.getSessionKey()).ifPresent(local -> {
-                    // Retain lists across background updates
-                    if (live.getPitStops() == null || live.getPitStops().isEmpty()) {
-                        live.setPitStops(local.getPitStops());
-                    }
-                    if (live.getStints() == null || live.getStints().isEmpty()) {
-                        live.setStints(local.getStints());
-                    }
-                    if (live.getWeather() == null || live.getWeather().isEmpty()) {
-                        live.setWeather(local.getWeather());
-                    }
-                    if (live.getRaceControl() == null || live.getRaceControl().isEmpty()) {
-                        live.setRaceControl(local.getRaceControl());
-                    }
-                    if (live.getStartingGrid() == null || live.getStartingGrid().isEmpty()) {
-                        live.setStartingGrid(local.getStartingGrid());
-                    }
-                });
-            }
-
-            raceResultRepository.saveAllAndFlush(liveResults);
-            return raceResultRepository.findByMeetingKey(meetingKey);
+    private RaceResult mergeSessionResult(RaceResult local, RaceResult fresh) {
+        if (fresh.getMeetingKey() == null) fresh.setMeetingKey(local.getMeetingKey());
+        if (fresh.getCountry() == null) fresh.setCountry(local.getCountry());
+        if (fresh.getSessionName() == null) fresh.setSessionName(local.getSessionName());
+        if (!hasUsefulFreshClassification(fresh.getClassification())) {
+            fresh.setClassification(local.getClassification());
         }
+        if (fresh.getPitStops() == null || fresh.getPitStops().isEmpty()) fresh.setPitStops(local.getPitStops());
+        if (fresh.getStints() == null || fresh.getStints().isEmpty()) fresh.setStints(local.getStints());
+        if (fresh.getWeather() == null || fresh.getWeather().isEmpty()) fresh.setWeather(local.getWeather());
+        if (fresh.getRaceControl() == null || fresh.getRaceControl().isEmpty()) fresh.setRaceControl(local.getRaceControl());
+        if (fresh.getStartingGrid() == null || fresh.getStartingGrid().isEmpty()) fresh.setStartingGrid(local.getStartingGrid());
+        return fresh;
+    }
 
-        log.info("Cache validation check passed for active meeting key: {}", meetingKey);
-        return localRecords;
+    private boolean hasUsefulFreshClassification(List<DriverResult> classification) {
+        return classification != null && !classification.isEmpty() && classification.stream()
+                .anyMatch(result -> result != null && (result.getPosition() != null || result.isDnf()
+                        || result.isDns() || result.isDsq()
+                        || (result.getFormattedDuration() != null && !"—".equals(result.getFormattedDuration()))));
     }
 
     @Transactional
