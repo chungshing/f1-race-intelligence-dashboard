@@ -62,7 +62,13 @@ const TABS = [
         requiresLaps: false,
         requiresStints: false,
     },
-    { key: 'strategy' as const, label: 'Race Strategy', requiresLaps: false, requiresStints: true },
+    {
+        key: 'strategy' as const,
+        label: 'Race Strategy',
+        requiresLaps: false,
+        requiresStints: true,
+        requiresStrategySession: true,
+    },
     { key: 'pace' as const, label: 'Pace', requiresLaps: true, requiresStints: false },
     {
         key: 'replay' as const,
@@ -150,6 +156,9 @@ export default function RacePage({ params }: { params: Promise<{ meetingkey: str
     }, [results, activeSessionKey]);
 
     const hasStintData = (activeRace?.stints?.length ?? 0) > 0;
+    const isStrategySession = ['race', 'sprint', 'sprint race'].includes(
+        activeRace?.sessionName?.trim().toLowerCase() ?? ''
+    );
 
     const hasRaceControlData = (activeRace?.raceControl?.length ?? 0) > 0;
 
@@ -166,6 +175,7 @@ export default function RacePage({ params }: { params: Promise<{ meetingkey: str
         (tab) =>
             (!tab.requiresLaps || hasLapData) &&
             (!tab.requiresStints || hasStintData) &&
+            (!tab.requiresStrategySession || isStrategySession) &&
             (!tab.requiresRaceControl || hasRaceControlData) &&
             (!tab.requiresGridSession || isGridSession)
     );

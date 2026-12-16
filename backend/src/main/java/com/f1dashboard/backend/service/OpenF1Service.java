@@ -332,6 +332,10 @@ public class OpenF1Service {
                 || normalized.equalsIgnoreCase("Sprint Race");
     }
 
+    private static boolean isStrategySession(String sessionName) {
+        return isGrandPrixSession(sessionName);
+    }
+
     private static boolean hasGrandPrixSession(List<RaceSession> sessions) {
         return sessions != null && sessions.stream()
                 .anyMatch(session -> session != null && isGrandPrixSession(session.getSessionName()));
@@ -372,8 +376,7 @@ public class OpenF1Service {
 
             Integer activeKey = activeSession.getSession_key();
 
-            boolean isPractice = activeSession.getSession_name() != null &&
-                    activeSession.getSession_name().toLowerCase().contains("practice");
+            boolean strategySession = isStrategySession(activeSession.getSession_name());
 
             // 1. Fetch Classifications (always)
             delayBetweenRequests();
@@ -392,9 +395,9 @@ public class OpenF1Service {
                             Comparator.nullsLast((left, right) -> left.compareTo(right))))
                     .collect(Collectors.toList());
 
-            // 2. Fetch Pit Stops (non-practice only)
+            // 2. Strategy data is only needed for the Grand Prix or Sprint race.
             List<PitStop> pitStopsList = new ArrayList<>();
-            if (!isPractice) {
+            if (strategySession) {
                 try {
                     delayBetweenRequests();
                     String pitUrl = openF1BaseUrl + "/pit?session_key=" + activeKey;
@@ -407,9 +410,9 @@ public class OpenF1Service {
                 }
             }
 
-            // 3. Fetch Stints (non-practice only)
+            // 3. Fetch stints only for the Grand Prix or Sprint race.
             List<Stint> stintsList = new ArrayList<>();
-            if (!isPractice) {
+            if (strategySession) {
                 try {
                     delayBetweenRequests();
                     String stintUrl = openF1BaseUrl + "/stints?session_key=" + activeKey;
@@ -634,8 +637,13 @@ public class OpenF1Service {
         if (!hasUsefulFreshClassification(fresh.getClassification())) {
             fresh.setClassification(local.getClassification());
         }
-        if (fresh.getPitStops() == null || fresh.getPitStops().isEmpty()) fresh.setPitStops(local.getPitStops());
-        if (fresh.getStints() == null || fresh.getStints().isEmpty()) fresh.setStints(local.getStints());
+        if (!isStrategySession(fresh.getSessionName())) {
+            fresh.setPitStops(new ArrayList<>());
+            fresh.setStints(new ArrayList<>());
+        } else {
+            if (fresh.getPitStops() == null || fresh.getPitStops().isEmpty()) fresh.setPitStops(local.getPitStops());
+            if (fresh.getStints() == null || fresh.getStints().isEmpty()) fresh.setStints(local.getStints());
+        }
         if (fresh.getWeather() == null || fresh.getWeather().isEmpty()) fresh.setWeather(local.getWeather());
         if (fresh.getRaceControl() == null || fresh.getRaceControl().isEmpty()) fresh.setRaceControl(local.getRaceControl());
         if (fresh.getStartingGrid() == null || fresh.getStartingGrid().isEmpty()) fresh.setStartingGrid(local.getStartingGrid());
