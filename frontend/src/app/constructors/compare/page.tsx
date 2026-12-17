@@ -9,6 +9,7 @@ import { formatHexColor } from '@/utils/sessions';
 import { getPositionColor, TABLE_CONTAINER_CLASS, TABLE_THEAD_CLASS } from '@/utils/styles';
 import Link from 'next/link';
 import { useState } from 'react';
+import { SeasonDataStatus } from '@/components/ui/SeasonDataStatus';
 import { PageHeading } from '@/components/ui/PageHeading';
 
 const PLACEHOLDER_TEAMS = new Set(['', 'Unknown']);
@@ -156,19 +157,19 @@ export default function ConstructorComparePage() {
     usePageTitle('Compare Constructors');
     const [teamA, setTeamA] = useState<string | null>(null);
     const [teamB, setTeamB] = useState<string | null>(null);
-    const { data, allTeams, loading, error } = useConstructorComparison(teamA, teamB);
+    const { data, allTeams, season, loading, error } = useConstructorComparison(teamA, teamB);
 
     const teams = allTeams.filter((t) => !PLACEHOLDER_TEAMS.has(t.teamName));
 
     return (
         <AppLayout>
             <div className='space-y-6'>
-                <PageHeading eyebrow='Head to head' title='Constructor Comparison' description='Choose two teams to compare points, qualifying, pit lane times and race results.' />
-
-                {error && <p className='text-sm text-red-400'>{error}</p>}
+                <PageHeading eyebrow='Head to head' title={`${season} Constructor Comparison`} description='Choose two teams to compare points, qualifying, pit lane times and race results.' />
 
                 {loading ? (
                     <div className='h-24 bg-zinc-900/40 border border-zinc-800/50 rounded-xl animate-pulse' />
+                ) : teams.length === 0 ? (
+                    <SeasonDataStatus year={season} error={error} />
                 ) : (
                     <div className='grid grid-cols-1 sm:grid-cols-2 gap-6'>
                         <TeamPickerRow

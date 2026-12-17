@@ -49,7 +49,9 @@ export default function RacesPage() {
         return keys;
     }, [weekends, now]);
 
-    const selectedKey = picked ?? nextKey ?? weekends[weekends.length - 1]?.meetingKey ?? null;
+    const selectedKey = picked !== null && weekends.some((w) => w.meetingKey === picked)
+        ? picked
+        : nextKey ?? weekends.at(-1)?.meetingKey ?? null;
     const selectedIndex = weekends.findIndex((w) => w.meetingKey === selectedKey);
     const selected = selectedIndex >= 0 ? weekends[selectedIndex] : null;
 
@@ -114,11 +116,14 @@ export default function RacesPage() {
             <div className='space-y-6'>
                 <PageHeading
                     eyebrow='Season schedule'
-                    title='Race Calendar'
+                    title={`${season} Race Calendar`}
                     description='Explore the calendar by circuit, date and championship round.'
                     actions={<div className='flex items-center gap-3'><span className='text-[10px] font-bold uppercase tracking-widest text-zinc-500'>Season</span><SeasonSelector season={season} onChange={(value) => { selectSeason(value); setPicked(null); }} /></div>}
                 />
 
+                {weekends.length === 0 ? (
+                    <p role='status' className='text-sm text-zinc-400'>No race weekends are available for {season} yet.</p>
+                ) : <>
                 <div
                     ref={mapRef}
                     className='grid grid-cols-1 lg:grid-cols-3 gap-6 items-start scroll-mt-24'
@@ -189,6 +194,7 @@ export default function RacesPage() {
                     pastKeys={pastKeys}
                     onSelect={selectFromList}
                 />
+                </>}
             </div>
         </AppLayout>
     );

@@ -1,34 +1,15 @@
-import { raceWeekendsQuery } from '@/hooks/useRaceWeekends';
-import { raceResultsQuery } from '@/hooks/useRaceResults';
-import { driverStandingsQuery } from '@/hooks/useStandings';
-import { buildDriverProfile, DriverProfile } from '@/lib/driverProfile';
-import { useQuery } from '@tanstack/react-query';
+import { useDashboardSeason } from '@/hooks/useDashboardSeason';
+import { buildDriverProfile } from '@/lib/driverProfile';
 
 export function useDriverProfile(driverNumber: number) {
-    const standingsQuery = useQuery(driverStandingsQuery);
-    const raceRowsQuery = useQuery(raceResultsQuery);
-    const weekendsQuery = useQuery(raceWeekendsQuery);
-
-    const loading = standingsQuery.isPending || raceRowsQuery.isPending || weekendsQuery.isPending;
-    const queryError = standingsQuery.error || raceRowsQuery.error || weekendsQuery.error;
-
-    let data: DriverProfile | null = null;
-    let error: string | null = queryError ? 'Failed to load driver profile' : null;
-
-    if (!loading && !error && standingsQuery.data && raceRowsQuery.data && weekendsQuery.data) {
-        const standing = standingsQuery.data.find((d) => d.driverNumber === driverNumber);
-        if (!standing) {
-            error = 'Driver not found';
-        } else {
-            data = buildDriverProfile(
-                driverNumber,
-                standing,
-                standingsQuery.data,
-                raceRowsQuery.data,
-                weekendsQuery.data
-            );
-        }
-    }
-
-    return { data, loading, error };
+    const { drivers, rows, races, season, loading, error } = useDashboardSeason();
+    const standing = drivers.find((driver) => driver.driverNumber === driverNumber);
+    const data = !loading && !error && standing
+        ? buildDriverProfile(driverNumber, standing, drivers, rows, races)
+        : null;
+    return {
+        data, loading,
+        error: error ? 'Failed to load driver profile' :
+            !loading && !standing ? `Driver not found in ${season}` : null,
+    };
 }

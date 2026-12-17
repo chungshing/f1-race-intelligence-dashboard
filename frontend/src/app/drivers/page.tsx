@@ -5,11 +5,11 @@ import { PoleStatsCard } from '@/components/dashboard/PoleStatsCard';
 import { ResultsMatrix } from '@/components/dashboard/ResultsMatrix';
 import AppLayout from '@/components/layout/AppLayout';
 import { DriverTable } from '@/components/table/DriverTable';
+import { SeasonDataStatus } from '@/components/ui/SeasonDataStatus';
+import { SeasonSelector } from '@/components/ui/SeasonSelector';
+import { useDashboardSeason } from '@/hooks/useDashboardSeason';
 import { TabBar } from '@/components/ui/TabBar';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { useRaceResults } from '@/hooks/useRaceResults';
-import { useRaceWeekends } from '@/hooks/useRaceWeekends';
-import { useStandings } from '@/hooks/useStandings';
 import { buildPlacesGained } from '@/lib/placesGained';
 import { buildPoleStats } from '@/lib/poles';
 import { buildResultsMatrix } from '@/lib/resultsMatrix';
@@ -31,41 +31,51 @@ export default function DriversPage() {
 
     const [activeTab, setActiveTab] = useState<Tab>('standings');
 
-    const { data: standings = [], loading } = useStandings();
-    const { data: allRaceRows } = useRaceResults();
-    const { data: races = [] } = useRaceWeekends();
+    const {
+        season, selectSeason, drivers: standings, rows: seasonRows, races, loading, error,
+    } = useDashboardSeason();
 
     const formMap = useMemo(() => {
         const rows = buildRecentForm(
-            allRaceRows,
+            seasonRows,
             standings.map((s) => s.driverNumber)
         );
         return Object.fromEntries(rows.map((r) => [r.driverNumber, r.results]));
-    }, [allRaceRows, standings]);
+    }, [seasonRows, standings]);
 
     const poleSummary = useMemo(
-        () => buildPoleStats(allRaceRows, standings),
-        [allRaceRows, standings]
+        () => buildPoleStats(seasonRows, standings),
+        [seasonRows, standings]
     );
 
     const placesGained = useMemo(
-        () => buildPlacesGained(allRaceRows, standings),
-        [allRaceRows, standings]
+        () => buildPlacesGained(seasonRows, standings),
+        [seasonRows, standings]
     );
 
     const resultsMatrix = useMemo(
-        () => buildResultsMatrix(allRaceRows, standings, races),
-        [allRaceRows, standings, races]
+        () => buildResultsMatrix(seasonRows, standings, races),
+        [seasonRows, standings, races]
     );
 
     return (
         <AppLayout>
-            <PageHeading eyebrow='Championship' title='Driver Standings' description='Points, form and race results across the season.' actions={<Link
-                    href='/drivers/compare'
-                    className='rounded-md border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-xs font-semibold text-zinc-200 transition-colors hover:bg-white/[0.08]'
-                >
-                    Compare Drivers
-                </Link>} />
+            <PageHeading
+                eyebrow='Championship'
+                title={`${season} Driver Standings`}
+                description='Points, form and race results across the season.'
+                actions={
+                    <div className='flex items-center gap-3'>
+                        <SeasonSelector season={season} onChange={selectSeason} />
+                        {standings.length > 0 && (
+                            <Link href='/drivers/compare'
+                                className='rounded-md border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-xs font-semibold text-zinc-200 transition-colors hover:bg-white/[0.08]'>
+                                Compare Drivers
+                            </Link>
+                        )}
+                    </div>
+                }
+            />
 
             <TabBar
                 tabs={TABS}
@@ -79,6 +89,8 @@ export default function DriversPage() {
             <div role='tabpanel' id='drivers-panel' aria-labelledby={`drivers-tab-${activeTab}`}>
                 {loading ? (
                     <div className='h-96 bg-zinc-900/40 border border-zinc-800/50 rounded-xl animate-pulse' />
+                ) : standings.length === 0 ? (
+                    <SeasonDataStatus year={season} error={error} />
                 ) : (
                     <>
                         {activeTab === 'standings' && (
