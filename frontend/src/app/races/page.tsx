@@ -8,6 +8,8 @@ import { Card, CardBody, CardHeader, CardMeta } from '@/components/ui/Card';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useRaceWeekends } from '@/hooks/useRaceWeekends';
 import { getNextRaceWeekend } from '@/utils/race';
+import { SeasonSelector } from '@/components/ui/SeasonSelector';
+import { useSeasonSelection } from '@/hooks/useSeasonSelection';
 import { ChevronLeft, ChevronRight, Globe, Map as MapIcon, ZoomIn } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { PageHeading } from '@/components/ui/PageHeading';
@@ -15,6 +17,7 @@ import { PageHeading } from '@/components/ui/PageHeading';
 export default function RacesPage() {
     usePageTitle('Races');
     const { data, loading, error } = useRaceWeekends();
+    const { season, selectSeason } = useSeasonSelection();
     const [now] = useState(() => Date.now());
     const [picked, setPicked] = useState<number | null>(null);
     const [zoomed, setZoomed] = useState(true);
@@ -23,16 +26,17 @@ export default function RacesPage() {
     const weekends = useMemo(
         () =>
             (data ?? [])
+                .filter((weekend) => weekend.year === season)
                 .filter((w) => w.sessions?.some((s) => s.sessionName === 'Race'))
                 .sort(
                     (a, b) =>
                         Math.min(...a.sessions.map((s) => Date.parse(s.dateStart))) -
                         Math.min(...b.sessions.map((s) => Date.parse(s.dateStart)))
                 ),
-        [data]
+        [data, season]
     );
 
-    const nextRace = useMemo(() => getNextRaceWeekend(data || []), [data]);
+    const nextRace = useMemo(() => getNextRaceWeekend(weekends), [weekends]);
     const nextKey = nextRace?.meetingKey ?? null;
 
     const pastKeys = useMemo(() => {
@@ -108,7 +112,12 @@ export default function RacesPage() {
             <RaceWeekendCard variant='sticky' data={nextRace} />
 
             <div className='space-y-6'>
-                <PageHeading eyebrow='Season schedule' title='Race Calendar' description='Explore the calendar by circuit, date and championship round.' />
+                <PageHeading
+                    eyebrow='Season schedule'
+                    title='Race Calendar'
+                    description='Explore the calendar by circuit, date and championship round.'
+                    actions={<div className='flex items-center gap-3'><span className='text-[10px] font-bold uppercase tracking-widest text-zinc-500'>Season</span><SeasonSelector season={season} onChange={(value) => { selectSeason(value); setPicked(null); }} /></div>}
+                />
 
                 <div
                     ref={mapRef}
