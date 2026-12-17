@@ -11,6 +11,7 @@ import { getPositionColor, TABLE_CONTAINER_CLASS, TABLE_THEAD_CLASS } from '@/ut
 import NextImage from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
+import { SeasonDataStatus } from '@/components/ui/SeasonDataStatus';
 import { PageHeading } from '@/components/ui/PageHeading';
 
 function formatPosition(position: number | null, status: PositionStatus | null): string {
@@ -81,15 +82,17 @@ export default function DriverComparePage() {
     usePageTitle('Compare Drivers');
     const [driverA, setDriverA] = useState<number | null>(null);
     const [driverB, setDriverB] = useState<number | null>(null);
-    const { data: comparison, allDrivers, loading } = useDriverComparison(driverA, driverB);
+    const { data: comparison, allDrivers, loading, season, error } = useDriverComparison(driverA, driverB);
 
     return (
         <AppLayout>
             <div className='space-y-6'>
-                <PageHeading eyebrow='Head to head' title='Driver Comparison' description='Choose two drivers to compare form, pace, results and season totals.' />
+                <PageHeading eyebrow='Head to head' title={`${season} Driver Comparison`} description='Choose two drivers to compare form, pace, results and season totals.' />
 
                 {loading ? (
                     <div className='h-24 bg-zinc-900/40 border border-zinc-800/50 rounded-xl animate-pulse' />
+                ) : allDrivers.length === 0 ? (
+                    <SeasonDataStatus year={season} error={Boolean(error)} />
                 ) : (
                     <div className='grid grid-cols-1 sm:grid-cols-2 gap-6'>
                         <DriverPickerRow

@@ -20,7 +20,7 @@ import { RaceStrategyTable } from '@/components/table/RaceStrategyTable';
 import { SectorDurationTable } from '@/components/table/SectorDurationTable';
 import { SectorSpeedTable } from '@/components/table/SectorSpeedTable';
 import { TabBar } from '@/components/ui/TabBar';
-import { useDriverLookup } from '@/hooks/useDriverLookup';
+import { useSessionRoster } from '@/hooks/useDashboardSeason';
 import { useMeetingResults } from '@/hooks/useMeetingResults';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useRaceWeekends } from '@/hooks/useRaceWeekends';
@@ -95,7 +95,6 @@ const TABS = [
 
 export default function RacePage({ params }: { params: Promise<{ meetingkey: string }> }) {
     const { meetingkey } = use(params);
-    const driverLookup = useDriverLookup();
 
     const { data: rows, loading } = useMeetingResults(Number(meetingkey));
     const { data: weekends } = useRaceWeekends();
@@ -121,6 +120,7 @@ export default function RacePage({ params }: { params: Promise<{ meetingkey: str
     );
 
     const [activeSessionKey, setActiveSessionKey] = useState<number | null>(null);
+    const driverLookup = useSessionRoster(activeSessionKey) ?? {};
     const [activeTab, setActiveTab] = useState<ActiveTab>('classification');
     const initialised = useRef(false);
 
