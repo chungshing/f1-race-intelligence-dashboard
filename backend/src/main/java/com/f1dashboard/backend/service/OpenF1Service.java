@@ -2,6 +2,8 @@ package com.f1dashboard.backend.service;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -17,6 +19,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientResponseException;
 
 import com.f1dashboard.backend.dto.OpenF1ChampionshipDto;
 import com.f1dashboard.backend.dto.OpenF1DriverDto;
@@ -31,6 +35,7 @@ import com.f1dashboard.backend.dto.OpenF1WeatherDto;
 import com.f1dashboard.backend.model.DriverResult;
 import com.f1dashboard.backend.model.DriverStanding;
 import com.f1dashboard.backend.model.Lap;
+import com.f1dashboard.backend.model.LapId;
 import com.f1dashboard.backend.model.PitStop;
 import com.f1dashboard.backend.model.RaceControlEvent;
 import com.f1dashboard.backend.model.RaceResult;
@@ -55,6 +60,9 @@ public class OpenF1Service {
     @Value("${openf1.api.baseUrl:https://api.openf1.org/v1}")
     private String openF1BaseUrl;
 
+    @Value("${lap.refresh.window.hours:36}")
+    private int lapRefreshWindowHours;
+
     private final RestClient restClient;
     private final RaceWeekendRepository raceWeekendRepository;
     private final RaceResultRepository raceResultRepository;
@@ -77,10 +85,37 @@ public class OpenF1Service {
     }
 
     private <T> T get(String url, Class<T> responseType) {
-        return restClient.get()
-                .uri(url)
-                .retrieve()
-                .body(responseType);
+        for (int attempt = 1; attempt <= 2; attempt++) {
+            try {
+                return restClient.get()
+                        .uri(url)
+                        .retrieve()
+                        .body(responseType);
+            } catch (RestClientException e) {
+                if (attempt == 2 || !isRetryable(e)) {
+                    throw e;
+                }
+                log.warn("Retrying transient OpenF1 request after attempt {}: {}", attempt, url);
+                try {
+                    Thread.sleep(Duration.ofMillis(750).toMillis());
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
+        }
+        return null;
+    }
+
+    private boolean isRetryable(RestClientException exception) {
+        if (exception instanceof ResourceAccessException) {
+            return true;
+        }
+        if (exception instanceof RestClientResponseException response) {
+            return response.getStatusCode().is5xxServerError()
+                    || response.getStatusCode().value() == 429;
+        }
+        return false;
     }
 
     private void delayBetweenRequests() {
@@ -103,18 +138,30 @@ public class OpenF1Service {
 
     public List<RaceWeekend> getCachedWeekends(int year) {
         log.info("Validating race calendar for year {} with live data source...", year);
-        List<RaceWeekend> liveWeekends = fetchRaceWeekends(year);
+        RaceCalendarSnapshot snapshot = fetchRaceCalendar(year);
 
-        if (!liveWeekends.isEmpty()) {
-            raceWeekendRepository.saveAll(liveWeekends);
-            List<Integer> currentMeetingKeys = liveWeekends.stream()
-                    .map(weekend -> weekend.getMeetingKey())
-                    .toList();
-            raceWeekendRepository.deleteAllByMeetingKeyNotIn(currentMeetingKeys);
-            return liveWeekends;
+        if (!snapshot.available()) {
+            log.warn("Live calendar fetch was unavailable or empty. Falling back to local records for {}.", year);
+            return raceWeekendRepository.findByYear(year);
         }
 
-        log.warn("Live calendar fetch was empty. Falling back to local records.");
+        if (!snapshot.weekends().isEmpty()) {
+            raceWeekendRepository.saveAll(snapshot.weekends());
+        }
+
+        Set<Integer> staleTestingKeys = raceWeekendRepository.findByYear(year).stream()
+                .filter(Objects::nonNull)
+                .filter(weekend -> !hasGrandPrixSession(weekend.getSessions()))
+                .map(weekend -> weekend.getMeetingKey())
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        staleTestingKeys.addAll(snapshot.cancelledMeetingKeys());
+        if (!staleTestingKeys.isEmpty()) {
+            log.info("Removing {} confirmed non-race or cancelled meetings from year {}.",
+                    staleTestingKeys.size(), year);
+            raceWeekendRepository.deleteAllById(staleTestingKeys);
+        }
+
         return raceWeekendRepository.findByYear(year);
     }
 
@@ -224,37 +271,60 @@ public class OpenF1Service {
     }
 
     public List<RaceWeekend> fetchRaceWeekends(int year) {
+        return fetchRaceCalendar(year).weekends();
+    }
+
+    private RaceCalendarSnapshot fetchRaceCalendar(int year) {
         try {
-            // 1. Fetch OpenF1 Sessions
             String sessionUrl = openF1BaseUrl + "/sessions?year=" + year;
             delayBetweenRequests();
             OpenF1SessionDto[] sessions = get(sessionUrl, OpenF1SessionDto[].class);
 
             if (sessions == null || sessions.length == 0)
-                return List.of();
+                return new RaceCalendarSnapshot(List.of(), Set.of(), false);
 
-            // 2. Fetch OpenF1 Meetings to extract visual images
-            String meetingUrl = openF1BaseUrl + "/meetings?year=" + year;
-            delayBetweenRequests();
-            OpenF1MeetingDto[] meetings = get(meetingUrl, OpenF1MeetingDto[].class);
+            OpenF1MeetingDto[] meetings = null;
+            try {
+                String meetingUrl = openF1BaseUrl + "/meetings?year=" + year;
+                delayBetweenRequests();
+                meetings = get(meetingUrl, OpenF1MeetingDto[].class);
+            } catch (Exception e) {
+                log.warn("Meeting metadata unavailable for year {}; keeping calendar without images.", year, e);
+            }
 
-            // Map meetings by meeting_key for O(1) instant lookup
             Map<Integer, OpenF1MeetingDto> meetingMap = (meetings == null) ? Map.of()
                     : Arrays.stream(meetings)
                             .filter(Objects::nonNull)
+                            .filter(meeting -> meeting.getMeeting_key() != null)
                             .collect(Collectors.toMap(m -> m.getMeeting_key(), m -> m, (m1, m2) -> m1));
 
-            // 3. Group sessions by meeting key exactly as you did before
             Map<Integer, List<OpenF1SessionDto>> grouped = Arrays.stream(sessions)
                     .filter(Objects::nonNull)
+                    .filter(session -> session.getMeeting_key() != null)
                     .collect(Collectors.groupingBy(session -> session.getMeeting_key()));
 
-            return grouped.entrySet().stream()
+            Set<Integer> cancelledMeetingKeys = grouped.entrySet().stream()
+                    .filter(entry -> entry.getValue().stream().anyMatch(session -> isGrandPrixSession(session.getSession_name())))
+                    .filter(entry -> entry.getValue().stream()
+                            .filter(session -> isGrandPrixSession(session.getSession_name()))
+                            .allMatch(session -> Boolean.TRUE.equals(session.getIs_cancelled())))
+                    .map(entry -> entry.getKey())
+                    .collect(Collectors.toSet());
+
+            List<RaceWeekend> weekends = grouped.entrySet().stream()
+                    .filter(entry -> entry.getValue().stream()
+                            .anyMatch(session -> isGrandPrixSession(session.getSession_name())
+                                    && !Boolean.TRUE.equals(session.getIs_cancelled())))
                     .map(entry -> {
-                        List<OpenF1SessionDto> list = entry.getValue();
+                        List<OpenF1SessionDto> list = entry.getValue().stream()
+                                .filter(session -> !Boolean.TRUE.equals(session.getIs_cancelled()))
+                                .filter(session -> session.getSession_name() != null)
+                                .toList();
+                        if (list.isEmpty()) {
+                            return null;
+                        }
                         OpenF1SessionDto first = list.get(0);
 
-                        // Grab the visuals from our map using the meeting key
                         OpenF1MeetingDto meetingDetails = meetingMap.get(entry.getKey());
                         String circuitImg = (meetingDetails != null) ? meetingDetails.getCircuit_image() : null;
                         String countryFlg = (meetingDetails != null) ? meetingDetails.getCountry_flag() : null;
@@ -267,7 +337,6 @@ public class OpenF1Service {
                                         Comparator.nullsLast((left, right) -> left.compareTo(right))))
                                 .toList();
 
-                        // Map down into our unified entity row
                         return new RaceWeekend(
                                 entry.getKey(),
                                 first.getCountry_name(),
@@ -278,15 +347,50 @@ public class OpenF1Service {
                                 circuitTyp,
                                 mappedSessions);
                     })
-                    .sorted(Comparator.comparing(w -> w.getSessions().stream()
-                            .map(session -> session.getDateStart())
-                            .filter(Objects::nonNull)
-                            .min((left, right) -> left.compareTo(right))
-                            .orElse("9999-12-31")))
+                    .filter(Objects::nonNull)
+                    .sorted(Comparator.comparing(OpenF1Service::firstSessionStart,
+                            Comparator.nullsLast(Comparator.naturalOrder())))
                     .toList();
+            return new RaceCalendarSnapshot(weekends, cancelledMeetingKeys, true);
         } catch (Exception e) {
             log.warn("Race calendar unavailable", e);
-            return List.of();
+            return new RaceCalendarSnapshot(List.of(), Set.of(), false);
+        }
+    }
+
+    private static boolean isGrandPrixSession(String sessionName) {
+        if (sessionName == null) {
+            return false;
+        }
+        String normalized = sessionName.trim();
+        return normalized.equalsIgnoreCase("Race")
+                || normalized.equalsIgnoreCase("Sprint")
+                || normalized.equalsIgnoreCase("Sprint Race");
+    }
+
+    private static boolean isStrategySession(String sessionName) {
+        return isGrandPrixSession(sessionName);
+    }
+
+    private static boolean hasGrandPrixSession(List<RaceSession> sessions) {
+        return sessions != null && sessions.stream()
+                .anyMatch(session -> session != null && isGrandPrixSession(session.getSessionName()));
+    }
+
+    private static String firstSessionStart(RaceWeekend weekend) {
+        return weekend.getSessions() == null ? null : weekend.getSessions().stream()
+                .filter(Objects::nonNull)
+                .map(session -> session.getDateStart())
+                .filter(Objects::nonNull)
+                .min(Comparator.naturalOrder())
+                .orElse(null);
+    }
+
+    private record RaceCalendarSnapshot(List<RaceWeekend> weekends, Set<Integer> cancelledMeetingKeys,
+            boolean available) {
+        private RaceCalendarSnapshot {
+            weekends = List.copyOf(weekends);
+            cancelledMeetingKeys = Set.copyOf(cancelledMeetingKeys);
         }
     }
 
@@ -308,8 +412,7 @@ public class OpenF1Service {
 
             Integer activeKey = activeSession.getSession_key();
 
-            boolean isPractice = activeSession.getSession_name() != null &&
-                    activeSession.getSession_name().toLowerCase().contains("practice");
+            boolean strategySession = isStrategySession(activeSession.getSession_name());
 
             // 1. Fetch Classifications (always)
             delayBetweenRequests();
@@ -328,9 +431,9 @@ public class OpenF1Service {
                             Comparator.nullsLast((left, right) -> left.compareTo(right))))
                     .collect(Collectors.toList());
 
-            // 2. Fetch Pit Stops (non-practice only)
+            // 2. Strategy data is only needed for the Grand Prix or Sprint race.
             List<PitStop> pitStopsList = new ArrayList<>();
-            if (!isPractice) {
+            if (strategySession) {
                 try {
                     delayBetweenRequests();
                     String pitUrl = openF1BaseUrl + "/pit?session_key=" + activeKey;
@@ -343,9 +446,9 @@ public class OpenF1Service {
                 }
             }
 
-            // 3. Fetch Stints (non-practice only)
+            // 3. Fetch stints only for the Grand Prix or Sprint race.
             List<Stint> stintsList = new ArrayList<>();
-            if (!isPractice) {
+            if (strategySession) {
                 try {
                     delayBetweenRequests();
                     String stintUrl = openF1BaseUrl + "/stints?session_key=" + activeKey;
@@ -472,12 +575,22 @@ public class OpenF1Service {
 
             List<OpenF1SessionDto> completedSessions = Arrays.stream(weekendSessions)
                     .filter(Objects::nonNull)
-                    .filter(s -> s.getDate_start() != null && s.getSession_key() != null)
+                    .filter(s -> s.getSession_key() != null)
+                    .filter(s -> !Boolean.TRUE.equals(s.getIs_cancelled()))
                     .filter(s -> {
-                        Instant sessionStart = OffsetDateTime.parse(s.getDate_start()).toInstant();
-                        return sessionStart.isBefore(now);
+                        if (s.getDate_end() == null) {
+                            return false;
+                        }
+                        try {
+                            return OffsetDateTime.parse(s.getDate_end()).toInstant().isBefore(now);
+                        } catch (Exception dateEx) {
+                            log.warn("Skipping session {} because date_end could not be parsed: {}",
+                                    s.getSession_key(), s.getDate_end());
+                            return false;
+                        }
                     })
-                    .sorted(Comparator.comparing(session -> session.getDate_start()))
+                    .sorted(Comparator.comparing((OpenF1SessionDto session) -> session.getDate_start(),
+                            Comparator.nullsLast(Comparator.naturalOrder())))
                     .toList();
 
             for (OpenF1SessionDto session : completedSessions) {
@@ -539,56 +652,45 @@ public class OpenF1Service {
             return localRecords;
         }
 
-        // 3. Check for structural updates OR content changes
-        Set<Integer> localKeys = localRecords.stream()
+        log.info("Refreshing {} session records for meeting {} (forceRefresh={}).", liveResults.size(), meetingKey,
+                forceRefresh);
+        List<RaceResult> mergedResults = liveResults.stream()
                 .filter(Objects::nonNull)
-                .map(result -> result.getSessionKey())
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        Set<Integer> liveKeys = liveResults.stream()
-                .filter(Objects::nonNull)
-                .map(result -> result.getSessionKey())
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        boolean cacheNeedsRefresh = forceRefresh || !localKeys.equals(liveKeys) ||
-                localRecords.stream()
-                        .filter(r -> r.getSessionName() != null
-                                && !r.getSessionName().toLowerCase().contains("practice"))
-                        .anyMatch(r -> (r.getWeather() == null || r.getWeather().isEmpty()) ||
-                                (r.getRaceControl() == null || r.getRaceControl().isEmpty()));
+                .filter(live -> live.getSessionKey() != null)
+                .map(live -> raceResultRepository.findById(live.getSessionKey())
+                        .map(local -> mergeSessionResult(local, live))
+                        .orElse(live))
+                .toList();
 
-        if (cacheNeedsRefresh) {
-            log.info("Cache updates detected. Upserting fresh matrices to database...");
+        raceResultRepository.saveAllAndFlush(mergedResults);
+        return raceResultRepository.findByMeetingKey(meetingKey);
+    }
 
-            // UPSERT STRATEGY: Update existing rows correctly by mapping arrays to old
-            // records
-            for (RaceResult live : liveResults) {
-                raceResultRepository.findById(live.getSessionKey()).ifPresent(local -> {
-                    // Retain lists across background updates
-                    if (live.getPitStops() == null || live.getPitStops().isEmpty()) {
-                        live.setPitStops(local.getPitStops());
-                    }
-                    if (live.getStints() == null || live.getStints().isEmpty()) {
-                        live.setStints(local.getStints());
-                    }
-                    if (live.getWeather() == null || live.getWeather().isEmpty()) {
-                        live.setWeather(local.getWeather());
-                    }
-                    if (live.getRaceControl() == null || live.getRaceControl().isEmpty()) {
-                        live.setRaceControl(local.getRaceControl());
-                    }
-                    if (live.getStartingGrid() == null || live.getStartingGrid().isEmpty()) {
-                        live.setStartingGrid(local.getStartingGrid());
-                    }
-                });
-            }
-
-            raceResultRepository.saveAllAndFlush(liveResults);
-            return raceResultRepository.findByMeetingKey(meetingKey);
+    private RaceResult mergeSessionResult(RaceResult local, RaceResult fresh) {
+        if (fresh.getMeetingKey() == null) fresh.setMeetingKey(local.getMeetingKey());
+        if (fresh.getCountry() == null) fresh.setCountry(local.getCountry());
+        if (fresh.getSessionName() == null) fresh.setSessionName(local.getSessionName());
+        if (!hasUsefulFreshClassification(fresh.getClassification())) {
+            fresh.setClassification(local.getClassification());
         }
+        if (!isStrategySession(fresh.getSessionName())) {
+            fresh.setPitStops(new ArrayList<>());
+            fresh.setStints(new ArrayList<>());
+        } else {
+            if (fresh.getPitStops() == null || fresh.getPitStops().isEmpty()) fresh.setPitStops(local.getPitStops());
+            if (fresh.getStints() == null || fresh.getStints().isEmpty()) fresh.setStints(local.getStints());
+        }
+        if (fresh.getWeather() == null || fresh.getWeather().isEmpty()) fresh.setWeather(local.getWeather());
+        if (fresh.getRaceControl() == null || fresh.getRaceControl().isEmpty()) fresh.setRaceControl(local.getRaceControl());
+        if (fresh.getStartingGrid() == null || fresh.getStartingGrid().isEmpty()) fresh.setStartingGrid(local.getStartingGrid());
+        return fresh;
+    }
 
-        log.info("Cache validation check passed for active meeting key: {}", meetingKey);
-        return localRecords;
+    private boolean hasUsefulFreshClassification(List<DriverResult> classification) {
+        return classification != null && !classification.isEmpty() && classification.stream()
+                .anyMatch(result -> result != null && (result.getPosition() != null || result.isDnf()
+                        || result.isDns() || result.isDsq()
+                        || (result.getFormattedDuration() != null && !"—".equals(result.getFormattedDuration()))));
     }
 
     @Transactional
@@ -626,9 +728,15 @@ public class OpenF1Service {
                             dto.getSegments_sector_3()))
                     .toList();
 
-            // Save everything into Supabase in a high-speed batch transaction
-            log.info("Successfully cached {} lap entries to Supabase for session {}", mappedLaps.size(), sessionKey);
-            return lapRepository.saveAll(mappedLaps);
+            Map<LapId, Lap> cachedById = lapRepository.findByIdSessionKey(sessionKey).stream()
+                    .filter(lap -> lap.getId() != null)
+                    .collect(Collectors.toMap(lap -> lap.getId(), lap -> lap, (a, b) -> a));
+            List<Lap> mergedLaps = mappedLaps.stream()
+                    .map(fresh -> mergeLap(cachedById.get(fresh.getId()), fresh))
+                    .toList();
+
+            log.info("Refreshing {} lap entries for session {}", mergedLaps.size(), sessionKey);
+            return lapRepository.saveAll(mergedLaps);
 
         } catch (RestClientException e) {
             log.error("Failed to execute sync for session database rows: {}", sessionKey, e);
@@ -637,17 +745,50 @@ public class OpenF1Service {
     }
 
     public List<Lap> getCachedSessionLaps(int sessionKey) {
-        // 1. Try to load from your Supabase cache layer first
         List<Lap> localRecords = lapRepository.findByIdSessionKey(sessionKey);
 
         if (!localRecords.isEmpty()) {
-            log.info("Cache hit: Loaded {} laps from Supabase for session {}", localRecords.size(), sessionKey);
-            return localRecords;
+            OffsetDateTime refreshCutoff = OffsetDateTime.now().minus(lapRefreshWindowHours, ChronoUnit.HOURS);
+            boolean mayStillGainData = localRecords.stream()
+                    .anyMatch(lap -> lap.getDateStart() == null || !lap.getDateStart().isBefore(refreshCutoff));
+            if (!mayStillGainData) {
+                log.info("Cache hit: {} historical laps loaded for session {}", localRecords.size(), sessionKey);
+                return localRecords;
+            }
+
+            log.info("Refreshing recent cached laps for session {}", sessionKey);
+            List<Lap> refreshed = fetchSessionLapTelemetry(sessionKey);
+            return refreshed.isEmpty() ? localRecords : refreshed;
         }
 
-        // 2. Cache miss: Fetch live from OpenF1, save to Supabase, and return
         log.info("Cache miss: Syncing lap data from OpenF1 for session {}", sessionKey);
         return fetchSessionLapTelemetry(sessionKey);
+    }
+
+    private Lap mergeLap(Lap cached, Lap fresh) {
+        if (cached == null) {
+            return fresh;
+        }
+        if (fresh.getMeetingKey() == null || fresh.getMeetingKey() == 0) fresh.setMeetingKey(cached.getMeetingKey());
+        if (fresh.getDateStart() == null) fresh.setDateStart(cached.getDateStart());
+        if (fresh.getDurationSector1() == null) fresh.setDurationSector1(cached.getDurationSector1());
+        if (fresh.getDurationSector2() == null) fresh.setDurationSector2(cached.getDurationSector2());
+        if (fresh.getDurationSector3() == null) fresh.setDurationSector3(cached.getDurationSector3());
+        if (fresh.getLapDuration() == null) fresh.setLapDuration(cached.getLapDuration());
+        if (fresh.getI1Speed() == null) fresh.setI1Speed(cached.getI1Speed());
+        if (fresh.getI2Speed() == null) fresh.setI2Speed(cached.getI2Speed());
+        if (fresh.getStSpeed() == null) fresh.setStSpeed(cached.getStSpeed());
+        fresh.setPitOutLap(fresh.isPitOutLap() || cached.isPitOutLap());
+        if (fresh.getSegmentsSector1() == null || fresh.getSegmentsSector1().isEmpty()) {
+            fresh.setSegmentsSector1(cached.getSegmentsSector1());
+        }
+        if (fresh.getSegmentsSector2() == null || fresh.getSegmentsSector2().isEmpty()) {
+            fresh.setSegmentsSector2(cached.getSegmentsSector2());
+        }
+        if (fresh.getSegmentsSector3() == null || fresh.getSegmentsSector3().isEmpty()) {
+            fresh.setSegmentsSector3(cached.getSegmentsSector3());
+        }
+        return fresh;
     }
 
     private Integer parsePosition(Object raw) {

@@ -1,0 +1,9 @@
+{
+  "properties": [
+    {
+      "name": "f1.season.year",
+      "type": "java.lang.Integer",
+      "description": "Season year used for the F1 calendar and historical backfill."
+    }
+  ]
+}

@@ -11,7 +11,7 @@ const HEADERS = {
     Accept: 'application/json',
 };
 
-// Matches 2026-06-01T12:00:00 or 2026-06-01T12:00:00.123, the format OpenF1 filters use.
+// Matches a timestamp like 2027-06-01T12:00:00 or 2027-06-01T12:00:00.123, as OpenF1 filters use.
 const NAIVE_ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?$/;
 
 export type TrackResult =

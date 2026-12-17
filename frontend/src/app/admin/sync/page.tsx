@@ -2,13 +2,57 @@
 
 import AppLayout from '@/components/layout/AppLayout';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PageHeading } from '@/components/ui/PageHeading';
+
+type SyncRunStatus = {
+    state: string;
+    summary: string;
+};
 
 export default function AdminSyncPage() {
     const queryClient = useQueryClient();
     const [isSyncing, setIsSyncing] = useState(false);
+    const [syncMessage, setSyncMessage] = useState('');
     const [cacheRefreshed, setCacheRefreshed] = useState(false);
+
+    useEffect(() => {
+        if (!isSyncing) return;
+        let timer: ReturnType<typeof setTimeout>;
+        let active = true;
+
+        const pollStatus = async () => {
+            try {
+                const response = await fetch('/api/sync', { cache: 'no-store' });
+                if (!response.ok) throw new Error('Sync status unavailable');
+                const status = (await response.json()) as SyncRunStatus;
+                if (!active) return;
+
+                if (status.state === 'RUNNING') {
+                    setSyncMessage('Accepted; the backend is syncing in the background.');
+                    timer = setTimeout(pollStatus, 5000);
+                    return;
+                }
+
+                setSyncMessage(
+                    status.state === 'COMPLETED'
+                        ? `Sync completed. ${status.summary}`
+                        : status.state === 'COMPLETED_WITH_ERRORS' || status.state === 'FAILED'
+                          ? `Sync finished with issues. ${status.summary}`
+                          : `Latest sync status: ${status.state}. ${status.summary}`
+                );
+                setIsSyncing(false);
+            } catch {
+                if (active) timer = setTimeout(pollStatus, 10000);
+            }
+        };
+
+        timer = setTimeout(pollStatus, 3000);
+        return () => {
+            active = false;
+            clearTimeout(timer);
+        };
+    }, [isSyncing]);
 
     const handleManualSync = async () => {
         if (isSyncing) return;
@@ -18,11 +62,12 @@ export default function AdminSyncPage() {
             const response = await fetch('/api/sync', { method: 'POST' });
 
             if (response.status === 202) {
-                alert('Pipeline synchronization started successfully.');
-                setTimeout(() => setIsSyncing(false), 5000);
+                setSyncMessage('Sync accepted; waiting for the backend to report completion.');
             } else if (response.status === 401) {
                 alert('Unauthorized: Invalid backend validation token.');
                 setIsSyncing(false);
+            } else if (response.status === 409) {
+                setSyncMessage('A pipeline sync is already running. Checking its status.');
             } else if (response.status === 404) {
                 alert('Sync endpoint not found. Check your API route.');
                 setIsSyncing(false);
@@ -128,6 +173,11 @@ export default function AdminSyncPage() {
                         </>
                     )}
                 </button>
+                {syncMessage && (
+                    <p role='status' aria-live='polite' className='text-xs text-zinc-400'>
+                        {syncMessage}
+                    </p>
+                )}
 
                 <div className='pt-6 border-t border-zinc-800/40 space-y-3'>
                     <h2 className='text-sm font-bold text-zinc-200'>Backfill Specific Meeting</h2>

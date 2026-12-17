@@ -1,6 +1,8 @@
 package com.f1dashboard.backend.service;
 
 import java.time.Year;
+import java.time.Instant;
+import java.util.Collection;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -9,7 +11,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
@@ -36,6 +41,11 @@ public class F1SyncScheduler {
     private final F1DataWriter dataWriter;
     private final DriverIdentityRepository identityRepo;
     private final RaceResultRepository raceResultRepo;
+    private final AtomicBoolean syncRunning = new AtomicBoolean(false);
+    private volatile SyncRunStatus syncRunStatus = new SyncRunStatus("IDLE", null, null, "No sync run yet.");
+
+    @Value("${f1.season.year:2027}")
+    private int configuredSeasonYear;
 
     public F1SyncScheduler(OpenF1Service openF1Service, F1DataWriter dataWriter,
             DriverIdentityRepository identityRepo, RaceResultRepository raceResultRepo) {
@@ -45,16 +55,73 @@ public class F1SyncScheduler {
         this.raceResultRepo = raceResultRepo;
     }
 
+    public boolean reserveSyncRun() {
+        if (!syncRunning.compareAndSet(false, true)) {
+            return false;
+        }
+        syncRunStatus = new SyncRunStatus("RUNNING", Instant.now(), null, "Sync accepted and queued.");
+        return true;
+    }
+
+    public void cancelReservedSync(String reason) {
+        syncRunStatus = new SyncRunStatus("FAILED", syncRunStatus.startedAt(), Instant.now(), reason);
+        syncRunning.set(false);
+    }
+
+    public SyncRunStatus getSyncRunStatus() {
+        return syncRunStatus;
+    }
+
     @Async
     public void syncDataPipeline() {
+        if (!syncRunning.get()) {
+            log.warn("Ignoring sync execution without a reserved run slot.");
+            return;
+        }
         log.info("Starting background F1 data sync...");
-        List<RaceResult> currentWeekendResults = syncCalendarAndResults();
-        syncDriverIdentities();
-        syncDriverStandings();
-        syncTeamStandings();
-        syncLaps(currentWeekendResults);
-        log.info("F1 background database update complete.");
+        List<SyncStepResult<?>> steps = new ArrayList<>();
+        Instant startedAt = syncRunStatus.startedAt();
+        try {
+            SyncStepResult<List<RaceResult>> calendar = runStep("Calendar and results", this::syncCalendarAndResults);
+            steps.add(calendar);
+            List<RaceResult> currentWeekendResults = calendar.value() == null ? List.of() : calendar.value();
+            steps.add(runStep("Driver identities", () -> syncDriverIdentities()));
+            steps.add(runStep("Driver standings", this::syncDriverStandings));
+            steps.add(runStep("Team standings", this::syncTeamStandings));
+            steps.add(runStep("Lap telemetry", () -> syncLaps(currentWeekendResults)));
+
+            long failed = steps.stream().filter(step -> step.outcome().equals("FAILED")).count();
+            long empty = steps.stream().filter(step -> step.outcome().equals("EMPTY")).count();
+            long succeeded = steps.size() - failed - empty;
+            String state = failed > 0 ? "COMPLETED_WITH_ERRORS" : "COMPLETED";
+            String summary = succeeded + " steps completed, " + empty + " empty/skipped, " + failed + " failed.";
+            syncRunStatus = new SyncRunStatus(state, startedAt, Instant.now(), summary);
+            log.info("F1 sync {}: {}", state, summary);
+        } catch (Exception e) {
+            syncRunStatus = new SyncRunStatus("FAILED", startedAt, Instant.now(), e.getMessage());
+            log.error("F1 background database update failed.", e);
+        } finally {
+            syncRunning.set(false);
+        }
     }
+
+    private <T> SyncStepResult<T> runStep(String name, Supplier<T> action) {
+        long started = System.currentTimeMillis();
+        try {
+            T value = action.get();
+            String outcome = value == null || (value instanceof Collection<?> collection && collection.isEmpty())
+                    || (Boolean.FALSE.equals(value)) ? "EMPTY" : "SUCCEEDED";
+            log.info("Sync step '{}' {} in {}ms", name, outcome, System.currentTimeMillis() - started);
+            return new SyncStepResult<>(name, outcome, value);
+        } catch (Exception e) {
+            log.error("Sync step '{}' FAILED in {}ms", name, System.currentTimeMillis() - started, e);
+            return new SyncStepResult<>(name, "FAILED", null);
+        }
+    }
+
+    public record SyncRunStatus(String state, Instant startedAt, Instant finishedAt, String summary) {}
+
+    private record SyncStepResult<T>(String name, String outcome, T value) {}
 
     /**
      * Learns names/teams for drivers missing from the latest session (substitutes),
@@ -62,7 +129,7 @@ public class F1SyncScheduler {
      * the API
      * when an unknown driver number shows up in a stored race classification.
      */
-    public void syncDriverIdentities() {
+    public boolean syncDriverIdentities() {
         try {
             List<RaceResult> races = raceResultRepo.findAll().stream()
                     .filter(r -> r != null
@@ -138,23 +205,26 @@ public class F1SyncScheduler {
             if (!missing.isEmpty()) {
                 log.warn("No identity found for driver numbers {}. Backfill the meetings they raced in.", missing);
             }
+            return true;
         } catch (Exception e) {
-            log.error("Driver identity sync failed, existing identities untouched.", e);
+            throw new IllegalStateException("Driver identity sync failed; existing identities untouched.", e);
         }
     }
 
-    public void syncDriverStandings() {
+    public boolean syncDriverStandings() {
         try {
             List<DriverStanding> drivers = openF1Service.fetchDriverStandings();
             if (drivers != null && !drivers.isEmpty()) {
                 applyIdentities(drivers);
                 dataWriter.writeDriverStandings(drivers);
                 log.info("Successfully updated driver standings.");
+                return true;
             } else {
                 log.warn("Driver standings API returned empty. Retaining existing database records.");
+                return false;
             }
         } catch (Exception e) {
-            log.error("Driver standings sync failed, existing records untouched.", e);
+            throw new IllegalStateException("Driver standings sync failed; existing records untouched.", e);
         }
     }
 
@@ -203,48 +273,54 @@ public class F1SyncScheduler {
         }
     }
 
-    public void syncTeamStandings() {
+    public boolean syncTeamStandings() {
         try {
             List<TeamStanding> teams = openF1Service.fetchTeamStandings();
             if (teams != null && !teams.isEmpty()) {
                 dataWriter.writeTeamStandings(teams);
                 log.info("Successfully updated team standings.");
+                return true;
             } else {
                 log.warn("Team standings API returned empty. Retaining existing database records.");
+                return false;
             }
         } catch (Exception e) {
-            log.error("Team standings sync failed, existing records untouched.", e);
+            throw new IllegalStateException("Team standings sync failed; existing records untouched.", e);
         }
     }
 
     public List<RaceResult> syncCalendarAndResults() {
         try {
             int currentYear = Year.now().getValue();
+            int seasonYear = configuredSeasonYear > 0 ? configuredSeasonYear : currentYear;
+            Set<Integer> calendarYears = new java.util.TreeSet<>(List.of(currentYear, currentYear + 1, seasonYear));
 
-            List<RaceWeekend> weekends = openF1Service.getCachedWeekends(currentYear);
-            if (weekends == null) {
-                weekends = List.of();
+            int weekendCount = 0;
+            for (Integer year : calendarYears) {
+                List<RaceWeekend> weekends = openF1Service.getCachedWeekends(year);
+                weekendCount += weekends == null ? 0 : weekends.size();
+                log.info("Calendar validation complete for {}. Total weekends tracked: {}",
+                        year, weekends == null ? 0 : weekends.size());
             }
-            log.info("Calendar validation complete. Total weekends tracked: {}", weekends.size());
 
             List<RaceResult> weekendResults = openF1Service.getCachedWeekendResults(null);
             if (weekendResults == null) {
                 weekendResults = List.of();
             }
 
-            log.info("Successfully synchronized {} session classifications.", weekendResults.size());
+            log.info("Season calendars checked for {} weekend entries; synchronized {} session classifications.",
+                    weekendCount, weekendResults.size());
             return weekendResults;
         } catch (Exception e) {
-            log.error("Calendar/results sync failed.", e);
-            return List.of();
+            throw new IllegalStateException("Calendar/results sync failed.", e);
         }
     }
 
-    public void syncLaps(List<RaceResult> currentWeekendResults) {
+    public boolean syncLaps(List<RaceResult> currentWeekendResults) {
         try {
             if (currentWeekendResults == null || currentWeekendResults.isEmpty()) {
                 log.warn("No current weekend results available. Skipping lap sync.");
-                return;
+                return false;
             }
 
             List<Integer> currentSessionKeys = currentWeekendResults.stream()
@@ -269,8 +345,9 @@ public class F1SyncScheduler {
             }
 
             dataWriter.evictStaleLaps(currentSessionKeys);
+            return true;
         } catch (Exception e) {
-            log.error("Lap sync failed, existing lap records untouched.", e);
+            throw new IllegalStateException("Lap sync failed; existing lap records untouched.", e);
         }
     }
 
