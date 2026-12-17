@@ -94,7 +94,14 @@ export default function Home() {
         return Object.fromEntries(rows.map((r) => [r.driverNumber, r.results]));
     }, [allRaceRows, standings]);
 
-    const showChampionship = !driverLoading && !teamLoading && races.length > 0;
+    // Standings come from OpenF1's latest published championship session. During
+    // the off-season that is still 2026, while the calendar already includes 2027.
+    // Keep the title simulator aligned with the season those standings describe.
+    const championshipRaces = latestRace
+        ? races.filter((race) => race.year === latestRace.year)
+        : [];
+    const showChampionship =
+        !driverLoading && !teamLoading && !rowsLoading && championshipRaces.length > 0;
 
     return (
         <AppLayout>
@@ -154,7 +161,11 @@ export default function Home() {
                     {/* Right: the championship picture, then the next race weekend */}
                     <div className='lg:col-span-1 space-y-6 min-w-0'>
                         {showChampionship ? (
-                            <ChampionshipCard drivers={standings} teams={teams} races={races} />
+                            <ChampionshipCard
+                                drivers={standings}
+                                teams={teams}
+                                races={championshipRaces}
+                            />
                         ) : (
                             <div className='h-64 bg-zinc-900/40 border border-zinc-800/50 rounded-xl animate-pulse' />
                         )}

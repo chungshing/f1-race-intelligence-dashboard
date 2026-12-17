@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import com.f1dashboard.backend.dto.OpenF1SessionDto;
+import com.f1dashboard.backend.model.Lap;
 import com.f1dashboard.backend.model.RaceResult;
 import com.f1dashboard.backend.repository.RaceResultRepository;
 import com.f1dashboard.backend.service.OpenF1Service;
@@ -134,6 +135,15 @@ public class DataBackfillRunner implements CommandLineRunner {
                     });
                 }
 
+                // Refresh telemetry used by qualifying pace/replay and race/sprint views.
+                // OpenF1Service merges by (session, driver, lap), preserving populated values
+                // when a refreshed payload contains null fields.
+                if (isTelemetrySession(session.getSession_name())) {
+                    List<Lap> laps = openF1Service.fetchSessionLapTelemetry(sessionKey);
+                    log.info("Refreshed {} laps for {} (Key: {})", laps.size(),
+                            session.getSession_name(), sessionKey);
+                }
+
                 Thread.sleep(2500);
             }
 
@@ -156,5 +166,11 @@ public class DataBackfillRunner implements CommandLineRunner {
         return sessionName != null && ("Race".equalsIgnoreCase(sessionName.trim())
                 || "Sprint".equalsIgnoreCase(sessionName.trim())
                 || "Sprint Race".equalsIgnoreCase(sessionName.trim()));
+    }
+
+    private boolean isTelemetrySession(String sessionName) {
+        return sessionName != null && ("Qualifying".equalsIgnoreCase(sessionName.trim())
+                || "Sprint Qualifying".equalsIgnoreCase(sessionName.trim())
+                || isStrategySession(sessionName));
     }
 }
