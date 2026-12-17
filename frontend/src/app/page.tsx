@@ -9,11 +9,13 @@ import RaceWeekendCard from '@/components/table/RaceWeekendCard';
 import { TeamTable } from '@/components/table/TeamTable';
 import { Card, CardBody, CardHeader, CardMeta } from '@/components/ui/Card';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SeasonSelector } from '@/components/ui/SeasonSelector';
 import { useDriverLookup } from '@/hooks/useDriverLookup';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useRaceResults } from '@/hooks/useRaceResults';
 import { useRaceWeekends } from '@/hooks/useRaceWeekends';
 import { useStandings, useTeamStandings } from '@/hooks/useStandings';
+import { useSeasonSelection } from '@/hooks/useSeasonSelection';
 import { buildPointsProgression } from '@/lib/pointsProgression';
 import { DriverResult } from '@/types/results';
 import { buildRecentForm, parseJsonField } from '@/utils/form';
@@ -39,13 +41,15 @@ export default function Home() {
     const { data: standings = [], loading: driverLoading } = useStandings();
     const { data: teams = [], loading: teamLoading } = useTeamStandings();
     const { data: races = [], loading: racesLoading } = useRaceWeekends();
+    const { season, selectSeason } = useSeasonSelection();
     const [activeTab, setActiveTab] = useState<TabType>('drivers');
     const driverLookup = useDriverLookup();
 
     const { data: allRaceRows, loading: rowsLoading } = useRaceResults();
     const [mountTimestamp] = useState(() => Date.now());
 
-    const nextRace = useMemo(() => getNextRaceWeekend(races), [races]);
+    const seasonRaces = useMemo(() => races.filter((race) => race.year === season), [races, season]);
+    const nextRace = useMemo(() => getNextRaceWeekend(seasonRaces), [seasonRaces]);
 
     const sortedRaces = useMemo(() => {
         return races
@@ -106,7 +110,12 @@ export default function Home() {
     return (
         <AppLayout>
             <div className='space-y-6 text-zinc-100'>
-                <PageHeading eyebrow='Race intelligence' title='Season Overview' description='Championship standings, race form and the next weekend at a glance.' />
+                <PageHeading
+                    eyebrow='Race intelligence'
+                    title='Season Overview'
+                    description='Championship standings, race form and the next weekend at a glance.'
+                    actions={<div className='flex items-center gap-3'><span className='text-[10px] font-bold uppercase tracking-widest text-zinc-500'>Season</span><SeasonSelector season={season} onChange={selectSeason} /></div>}
+                />
 
                 <div className='grid grid-cols-1 lg:grid-cols-3 gap-6 items-start'>
                     {/* Left: last race, then standings */}
@@ -161,11 +170,16 @@ export default function Home() {
                     {/* Right: the championship picture, then the next race weekend */}
                     <div className='lg:col-span-1 space-y-6 min-w-0'>
                         {showChampionship ? (
-                            <ChampionshipCard
-                                drivers={standings}
-                                teams={teams}
-                                races={championshipRaces}
-                            />
+                            <>
+                                <ChampionshipCard
+                                    drivers={standings}
+                                    teams={teams}
+                                    races={championshipRaces}
+                                />
+                                {season !== latestRace?.year && (
+                                    <p className='px-1 text-[11px] leading-relaxed text-zinc-500'>Standings and title simulation show the latest completed season ({latestRace?.year}).</p>
+                                )}
+                            </>
                         ) : (
                             <div className='h-64 bg-zinc-900/40 border border-zinc-800/50 rounded-xl animate-pulse' />
                         )}
@@ -183,7 +197,7 @@ export default function Home() {
                                     <CardHeader icon={CalendarDays} title='Season complete' />
                                     <CardBody className='space-y-3'>
                                         <p className='text-sm leading-relaxed text-zinc-400'>
-                                            There are no upcoming race weekends on the current calendar.
+                                            There are no upcoming race weekends on the {season} calendar.
                                         </p>
                                         <Link
                                             href='/races'
