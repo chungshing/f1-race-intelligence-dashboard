@@ -44,7 +44,7 @@ public class F1SyncScheduler {
     private final AtomicBoolean syncRunning = new AtomicBoolean(false);
     private volatile SyncRunStatus syncRunStatus = new SyncRunStatus("IDLE", null, null, "No sync run yet.");
 
-    @Value("${f1.season.year:0}")
+    @Value("${f1.season.year:2027}")
     private int configuredSeasonYear;
 
     public F1SyncScheduler(OpenF1Service openF1Service, F1DataWriter dataWriter,

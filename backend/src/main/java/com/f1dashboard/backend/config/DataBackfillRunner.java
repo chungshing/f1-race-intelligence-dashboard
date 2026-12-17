@@ -27,7 +27,7 @@ public class DataBackfillRunner implements CommandLineRunner {
     private final OpenF1Service openF1Service;
     private final RestClient restClient;
     private final RaceResultRepository raceResultRepository;
-    @Value("${f1.season.year:0}")
+    @Value("${f1.season.year:2027}")
     private int configuredSeasonYear;
 
     @Value("${openf1.api.baseUrl:https://api.openf1.org/v1}")
