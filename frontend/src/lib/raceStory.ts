@@ -1,3 +1,4 @@
+import { conflicts } from '@/utils/stintChecks';
 import { SupabaseLapRow } from '@/types/laps';
 import { DriverResult, PitStop, RaceControlEvent, Stint } from '@/types/results';
 import { buildReplay } from '@/utils/replay';
@@ -87,7 +88,7 @@ export function buildRaceStory({
         const result = classification.find((d) => d.driverNumber === driver);
         const gridPos = grid.find((g) => g.driverNumber === driver)?.position ?? null;
 
-        const stintSummaries = stints
+        const stintSummaries = stints.filter(s => !conflicts(s, pitStops))
             .filter((s) => s.driver_number === driver)
             .sort((a, b) => a.stint_number - b.stint_number)
             .map((s) => {

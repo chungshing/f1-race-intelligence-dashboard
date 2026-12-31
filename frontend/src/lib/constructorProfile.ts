@@ -1,3 +1,5 @@
+import { raceLabels } from '@/utils/seasonCells';
+import { sessionTeam } from './sessionChampionship';
 import { TeamPitSummary, buildTeamPitSummary } from '@/lib/pitStops';
 import {
     getChronologicalMeetingOrder,
@@ -60,7 +62,7 @@ export interface ConstructorProfile {
 }
 
 function buildSeasonResults(
-    teamDrivers: DriverStanding[],
+    teamName: string,
     byMeeting: Map<number, SupabaseRaceResultRow[]>,
     meetingOrder: number[],
     circuitByMeeting: Map<number, string>
@@ -77,43 +79,47 @@ function buildSeasonResults(
         const raceSession = sessions.find((r) => r.session_name === 'Race');
         if (!raceSession) continue;
 
-        const raceClassification = parseJsonField<DriverResult>(raceSession.classification_json);
+        const raceClassification = parseJsonField<DriverResult>(raceSession.classification_json)
+            .filter(d => sessionTeam(raceSession, d.driverNumber) === teamName);
 
         const sprintSession = sessions.find((r) => isSprintSession(r.session_name));
         const sprintClassification = sprintSession
             ? parseJsonField<DriverResult>(sprintSession.classification_json)
+                .filter(d => sessionTeam(sprintSession, d.driverNumber) === teamName)
             : [];
 
         const breakdown: DriverContribution[] = [];
         let teamPoints = 0;
 
-        for (const driver of teamDrivers) {
+        const entrants = new Set([...raceClassification, ...sprintClassification].map(d => d.driverNumber));
+        for (const driverNumber of entrants) {
             const raceEntry = raceClassification.find(
-                (c) => c.driverNumber === driver.driverNumber
+                (c) => c.driverNumber === driverNumber
             );
-            if (!raceEntry) continue;
-
-            const racePoints = pointsFor(raceEntry, false);
+            const racePoints = raceEntry ? pointsFor(raceEntry, false) : 0;
 
             const sprintEntry = sprintClassification.find(
-                (c) => c.driverNumber === driver.driverNumber
+                (c) => c.driverNumber === driverNumber
             );
+            if (!raceEntry && !sprintEntry) continue;
             const sprintPosition = sprintEntry ? sprintEntry.position : null;
             const sprintPoints = sprintEntry ? pointsFor(sprintEntry, true) : 0;
 
+            const driver = (raceEntry ? raceSession : sprintSession)?.roster?.[driverNumber];
+            if (!driver) continue;
             const driverPoints = racePoints + sprintPoints;
             const driverCumulative =
-                (cumulativeByDriver.get(driver.driverNumber) ?? 0) + driverPoints;
-            cumulativeByDriver.set(driver.driverNumber, driverCumulative);
+                (cumulativeByDriver.get(driverNumber) ?? 0) + driverPoints;
+            cumulativeByDriver.set(driverNumber, driverCumulative);
 
             teamPoints += driverPoints;
             breakdown.push({
-                driverNumber: driver.driverNumber,
-                driverName: driver.driverName,
-                position: raceEntry.position,
-                dnf: raceEntry.dnf,
-                dns: raceEntry.dns,
-                dsq: raceEntry.dsq,
+                driverNumber,
+                driverName: driver.name,
+                position: raceEntry?.position ?? null,
+                dnf: raceEntry?.dnf ?? false,
+                dns: raceEntry?.dns ?? false,
+                dsq: raceEntry?.dsq ?? false,
                 sprintPosition,
                 racePoints,
                 sprintPoints,
@@ -164,22 +170,16 @@ function buildConstructorStats(seasonResults: ConstructorRoundResult[]): Constru
     return { wins, podiums, dnfCount, bestFinish };
 }
 
-function buildDriverContributions(
-    teamDrivers: DriverStanding[],
-    seasonResults: ConstructorRoundResult[]
-): DriverPointsContribution[] {
-    return teamDrivers.map((driver) => {
-        const totalPoints = seasonResults.reduce((sum, round) => {
-            const entry = round.driverBreakdown.find((d) => d.driverNumber === driver.driverNumber);
-            return sum + (entry?.points ?? 0);
-        }, 0);
-
-        return {
-            driverNumber: driver.driverNumber,
-            driverName: driver.driverName,
-            totalPoints,
-        };
-    });
+function buildDriverContributions(results: ConstructorRoundResult[]): DriverPointsContribution[] {
+    const contributions = new Map<number, DriverPointsContribution>();
+    for (const round of results) {
+        for (const entry of round.driverBreakdown) {
+            const { driverNumber, driverName } = entry;
+            const totalPoints = (contributions.get(driverNumber)?.totalPoints ?? 0) + entry.points;
+            contributions.set(driverNumber, { driverNumber, driverName, totalPoints });
+        }
+    }
+    return [...contributions.values()];
 }
 
 export function buildConstructorProfile(
@@ -188,14 +188,16 @@ export function buildConstructorProfile(
     raceRows: SupabaseRaceResultRow[],
     weekends: RaceWeekend[]
 ): ConstructorProfile {
-    const teamDrivers = allDrivers.filter((d) => d.teamName === team.teamName);
+    const teamDrivers = allDrivers.filter(d => raceRows.some(row =>
+        (row.session_name === 'Race' || isSprintSession(row.session_name)) &&
+        sessionTeam(row, d.driverNumber) === team.teamName));
     const byMeeting = groupByMeeting(raceRows);
     const meetingOrder = getChronologicalMeetingOrder(weekends);
     const circuitByMeeting = new Map<number, string>(
         weekends.map((w): [number, string] => [w.meetingKey, w.circuit])
     );
     const seasonResults = buildSeasonResults(
-        teamDrivers,
+        team.teamName,
         byMeeting,
         meetingOrder,
         circuitByMeeting
@@ -209,7 +211,7 @@ export function buildConstructorProfile(
         drivers: teamDrivers,
         seasonResults,
         stats: buildConstructorStats(seasonResults),
-        driverContributions: buildDriverContributions(teamDrivers, seasonResults),
-        pitStops: buildTeamPitSummary(team.teamName, allDrivers, raceRows, meetingOrder),
+        driverContributions: buildDriverContributions(seasonResults),
+        pitStops: buildTeamPitSummary(team.teamName, allDrivers, raceRows, meetingOrder, raceLabels(weekends)),
     };
 }

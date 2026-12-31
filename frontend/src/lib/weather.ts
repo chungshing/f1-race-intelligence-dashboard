@@ -1,3 +1,4 @@
+import { findVenue, isSepang } from './venues';
 import { RaceWeekend } from '@/types/race';
 
 const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
@@ -70,6 +71,10 @@ export function rainRisk(chance: number): RainRisk {
 }
 
 async function geocode(circuit: string, country: string) {
+    if (isSepang(circuit)) {
+        const venue = findVenue({ circuit, country })!;
+        return { latitude: venue.lat, longitude: venue.lon, place: 'Sepang, Malaysia' };
+    }
     const wanted = country.toLowerCase();
 
     // Circuit name first, then fall back to the country.

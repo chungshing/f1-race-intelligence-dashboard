@@ -60,8 +60,8 @@ export function mapSessionChampionship(
     driverRows: SessionDriverStanding[],
     teamRows: SessionTeamStanding[],
     roster: SessionDriver[],
+    lookup = mapSessionRoster(sessionKey, roster),
 ): { drivers: DriverStanding[]; teams: Team[]; lookup: DriverLookup } {
-    const lookup = mapSessionRoster(sessionKey, roster);
     const teamColors = new Map(Object.values(lookup).map(({ team, teamColor }) => [team, teamColor.slice(1)]));
     const belongs = (row: Standing) => row.session_key === sessionKey &&
         row.meeting_key === meetingKey && Number.isFinite(row.position_current) &&
@@ -82,4 +82,10 @@ export function mapSessionChampionship(
         })).sort((a, b) => a.position - b.position),
         lookup,
     };
+}
+
+// Standings describe the latest team, not a driver's employer in a past session.
+export function sessionTeam(row: { roster?: DriverLookup }, number: number) {
+    const info = row.roster?.[number];
+    return info?.team && info.team !== 'Unknown' ? info.team : undefined;
 }

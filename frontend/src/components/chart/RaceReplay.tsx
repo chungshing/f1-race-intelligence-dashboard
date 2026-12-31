@@ -51,6 +51,8 @@ const TYRE_STYLE: Record<string, { letter: string; color: string }> = {
 };
 
 const STATUS_STYLE: Record<RaceStatus, { label: string; className: string }> = {
+    finished: { label: 'Finished', className: 'text-white' },
+    chequered: { label: 'Chequered flag', className: 'text-white' },
     green: { label: 'Green flag', className: 'border-zinc-800 bg-zinc-950/60 text-zinc-400' },
     SC: { label: 'Safety car', className: 'border-yellow-500/40 bg-yellow-500/15 text-yellow-300' },
     VSC: {
@@ -138,10 +140,6 @@ export function RaceReplay({
 
     const currentLap = Math.min(lap, replay.maxLap);
     const frame = replay.frames[currentLap];
-    const rowIndex = new Map(frame.drivers.map((d, i): [number, number] => [d.driverNumber, i]));
-    const stateByDriver = new Map(
-        frame.drivers.map((d): [number, ReplayDriverState] => [d.driverNumber, d])
-    );
     const status = STATUS_STYLE[frame.status];
     const fastest = frame.fastestLap;
     // Every event so far, newest first. The panel scrolls, so there is no need to cut the list short.
@@ -255,6 +253,7 @@ export function RaceReplay({
                     <span
                         className={`rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-widest ${status.className}`}
                     >
+                        {frame.status === 'finished' && raceControl?.some(e => e.flag === 'CHEQUERED') && 'Chequered · '}
                         {status.label}
                     </span>
                     {fastest && (
@@ -293,16 +292,13 @@ export function RaceReplay({
                             className='relative'
                             style={{ height: replay.driverNumbers.length * ROW_HEIGHT }}
                         >
-                            {replay.driverNumbers.map((driverNumber) => {
-                                const state = stateByDriver.get(driverNumber);
-                                if (!state) return null;
-
+                            {frame.drivers.map((state, index) => {
+                                const { driverNumber } = state;
                                 const info = lookup[driverNumber];
                                 const name = info?.name ?? `Driver ${driverNumber}`;
                                 const tyre = state.compound
                                     ? TYRE_STYLE[state.compound.toUpperCase()]
                                     : null;
-                                const index = rowIndex.get(driverNumber) ?? 0;
 
                                 return (
                                     <div
@@ -350,6 +346,7 @@ export function RaceReplay({
                                                 </span>
                                             )}
                                             <span className='hidden w-11 items-center justify-end gap-1.5 sm:flex'>
+                                                {!tyre && <span title='Tyre data unavailable or inconsistent'>—</span>}
                                                 {tyre && (
                                                     <>
                                                         <span
@@ -362,7 +359,7 @@ export function RaceReplay({
                                                             {tyre.letter}
                                                         </span>
                                                         <span className='w-4 text-right font-mono text-[10px] text-zinc-400 tabular-nums'>
-                                                            {state.tyreAge}
+                                                            {state.tyreAge ?? '—'}
                                                         </span>
                                                     </>
                                                 )}

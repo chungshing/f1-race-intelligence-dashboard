@@ -1,0 +1,11 @@
+[
+  {"meeting_key": 1293, "session_key": 11361, "date": "2026-09-06T13:03:30.936000+00:00", "driver_number": null, "lap_number": 1, "category": "SessionStatus", "flag": null, "scope": null, "sector": null, "qualifying_phase": null, "message": "SESSION STARTED"},
+  {"meeting_key": 1293, "session_key": 11361, "date": "2026-09-06T13:06:49+00:00", "driver_number": null, "lap_number": 3, "category": "SafetyCar", "flag": null, "scope": null, "sector": null, "qualifying_phase": null, "message": "SAFETY CAR DEPLOYED"},
+  {"meeting_key": 1293, "session_key": 11361, "date": "2026-09-06T13:07:42.762000+00:00", "driver_number": null, "lap_number": 3, "category": "SessionStatus", "flag": null, "scope": null, "sector": null, "qualifying_phase": null, "message": "SESSION ABORTED"},
+  {"meeting_key": 1293, "session_key": 11361, "date": "2026-09-06T13:07:43+00:00", "driver_number": null, "lap_number": 3, "category": "Other", "flag": null, "scope": null, "sector": null, "qualifying_phase": null, "message": "RED FLAG - RACE SUSPENDED"},
+  {"meeting_key": 1293, "session_key": 11361, "date": "2026-09-06T13:39:00.102000+00:00", "driver_number": null, "lap_number": 4, "category": "SessionStatus", "flag": null, "scope": null, "sector": null, "qualifying_phase": null, "message": "SESSION STARTED"},
+  {"meeting_key": 1293, "session_key": 11361, "date": "2026-09-06T14:17:45+00:00", "driver_number": null, "lap_number": 28, "category": "SafetyCar", "flag": null, "scope": null, "sector": null, "qualifying_phase": null, "message": "VSC DEPLOYED"},
+  {"meeting_key": 1293, "session_key": 11361, "date": "2026-09-06T14:19:31+00:00", "driver_number": null, "lap_number": 29, "category": "SafetyCar", "flag": null, "scope": null, "sector": null, "qualifying_phase": null, "message": "VSC ENDING"},
+  {"meeting_key": 1293, "session_key": 11361, "date": "2026-09-06T14:54:46+00:00", "driver_number": null, "lap_number": 53, "category": "Flag", "flag": "CHEQUERED", "scope": "Track", "sector": null, "qualifying_phase": null, "message": "CHEQUERED FLAG"},
+  {"meeting_key": 1293, "session_key": 11361, "date": "2026-09-06T14:54:46.411000+00:00", "driver_number": null, "lap_number": 53, "category": "SessionStatus", "flag": null, "scope": null, "sector": null, "qualifying_phase": null, "message": "SESSION FINISHED"}
+]

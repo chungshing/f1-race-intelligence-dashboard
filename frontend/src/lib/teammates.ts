@@ -1,3 +1,4 @@
+import { sessionTeam } from './sessionChampionship';
 import { bestTime } from '@/lib/qualiPace';
 import { DriverResult, SupabaseRaceResultRow } from '@/types/results';
 import { DriverStanding } from '@/types/standing';
@@ -37,44 +38,36 @@ export function buildTeammateBattles(
     rows: SupabaseRaceResultRow[],
     drivers: DriverStanding[]
 ): TeammatePair[] {
-    const byMeeting = new Map<
-        number,
-        { quali?: SupabaseRaceResultRow; race?: SupabaseRaceResultRow }
-    >();
-    for (const row of rows) {
-        const entry = byMeeting.get(row.meeting_key) ?? {};
-        if (isQualifyingSession(row.session_name)) entry.quali = row;
-        else if (isGrandPrixSession(row.session_name)) entry.race = row;
-        byMeeting.set(row.meeting_key, entry);
-    }
-
-    // Highest points first, so "A" in every pair is the driver with more points.
-    const membersByTeam = new Map<string, DriverStanding[]>();
-    for (const driver of [...drivers].sort((x, y) => y.points - x.points)) {
-        const list = membersByTeam.get(driver.teamName) ?? [];
-        list.push(driver);
-        membersByTeam.set(driver.teamName, list);
-    }
-
     const pairs = new Map<string, TeammatePair & { gaps: number[] }>();
-
-    for (const { quali, race } of byMeeting.values()) {
-        const qualiResults = quali ? parseJsonField<DriverResult>(quali.classification_json) : [];
-        const raceResults = race ? parseJsonField<DriverResult>(race.classification_json) : [];
+    const ranked = [...drivers].sort((a, b) => b.points - a.points);
+    for (const row of rows) {
+        const qualifying = isQualifyingSession(row.session_name);
+        if (!qualifying && !isGrandPrixSession(row.session_name)) continue;
+        const results = parseJsonField(row.classification_json);
+        const qualiResults = qualifying ? results : [];
+        const raceResults = qualifying ? [] : results;
+        const membersByTeam = new Map<string, DriverStanding[]>();
+        for (const driver of ranked) {
+            const team = sessionTeam(row, driver.driverNumber);
+            if (!team) continue;
+            const list = membersByTeam.get(team) ?? [];
+            list.push(driver);
+            membersByTeam.set(team, list);
+        }
 
         for (const [teamName, members] of membersByTeam) {
             for (let i = 0; i < members.length; i++) {
                 for (let j = i + 1; j < members.length; j++) {
                     const a = members[i];
                     const b = members[j];
-                    const key = `${a.driverNumber}-${b.driverNumber}`;
+                    const key = `${teamName}-${a.driverNumber}-${b.driverNumber}`;
 
                     const pair =
                         pairs.get(key) ??
                         ({
                             key,
                             teamName,
-                            teamColor: a.teamColor,
+                            teamColor: row.roster![a.driverNumber].teamColor.slice(1),
                             a: {
                                 driverNumber: a.driverNumber,
                                 name: a.driverName,

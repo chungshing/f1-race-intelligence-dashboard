@@ -1,5 +1,6 @@
 'use client';
 
+import { gapLabel, lapTime } from '@/utils/sessionDisplay';
 import { DriverResult } from '@/types/results';
 import {
     getPositionColor,
@@ -22,6 +23,7 @@ export const RaceResultsTable = ({
     variant = 'default',
     sessionName,
 }: Props) => {
+    const isPractice = /practice/i.test(sessionName ?? '');
     const isLanding = variant === 'landing';
     const isQualifying =
         sessionName?.toLowerCase().includes('qualifying') ||
@@ -107,7 +109,7 @@ export const RaceResultsTable = ({
                             <th className='p-4 pl-5'>Pos</th>
                             <th className='p-4'>Driver</th>
                             <th className='p-4'>Team</th>
-                            <th className='p-4 text-right'>{isQualifying ? 'Best Time' : 'Gap'}</th>
+                            <th className='p-4 text-right'>{isQualifying ? 'Session time' : isPractice ? 'Fastest lap / gap' : 'Gap'}</th>
                         </tr>
                     </thead>
                     <tbody className='divide-y divide-zinc-900'>
@@ -151,20 +153,22 @@ export const RaceResultsTable = ({
                                                         <span className='text-zinc-400 mr-1'>
                                                             Q{i + 1}
                                                         </span>
-                                                        {t || '—'}
+                                                        {lapTime(t)}
                                                     </span>
                                                 ))}
                                             </div>
                                         ) : (
-                                            <span>{r.formattedDuration || '—'}</span>
+                                            <span>{lapTime(r.formattedDuration)}</span>
                                         )
+                                    ) : isPractice && r.position === 1 ? (
+                                        <span className='text-amber-400'>Fastest · {lapTime(Array.isArray(r.formattedDuration) ? r.formattedDuration[0] : r.formattedDuration)}</span>
                                     ) : r.position === 1 ? (
                                         <span className='inline-flex items-center gap-1 text-xs text-amber-400 font-bold'>
                                             <Trophy className='w-3.5 h-3.5 fill-amber-400/10' />{' '}
                                             Winner
                                         </span>
                                     ) : r.gapToLeader != null ? (
-                                        `${r.gapToLeader}`
+                                        gapLabel(r.gapToLeader)
                                     ) : (
                                         '-'
                                     )}

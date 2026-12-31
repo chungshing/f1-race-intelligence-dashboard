@@ -1,3 +1,4 @@
+import { sessionTeam } from './sessionChampionship';
 import { DriverResult, SupabaseRaceResultRow } from '@/types/results';
 import { DriverStanding } from '@/types/standing';
 import { parseJsonField } from '@/utils/form';
@@ -39,17 +40,10 @@ const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / value
  */
 export function buildQualiPace(
     rows: SupabaseRaceResultRow[],
-    drivers: DriverStanding[],
+    _drivers: DriverStanding[],
     meetingOrder: number[],
     lastN?: number
 ): TeamQualiPace[] {
-    const teamByDriver = new Map<number, { team: string; color: string }>(
-        drivers.map((d): [number, { team: string; color: string }] => [
-            d.driverNumber,
-            { team: d.teamName, color: d.teamColor },
-        ])
-    );
-
     const qualiByMeeting = new Map<number, SupabaseRaceResultRow>();
     for (const row of rows) {
         if (isQualifyingSession(row.session_name)) qualiByMeeting.set(row.meeting_key, row);
@@ -75,14 +69,15 @@ export function buildQualiPace(
 
         const raceGaps = new Map<string, number[]>();
         for (const { driverNumber, time } of times) {
-            const team = teamByDriver.get(driverNumber);
+            const row = qualiByMeeting.get(meetingKey)!;
+            const team = sessionTeam(row, driverNumber);
             if (!team) continue;
 
-            const list = raceGaps.get(team.team) ?? [];
+            const list = raceGaps.get(team) ?? [];
             list.push(((time - pole) / pole) * 100);
-            raceGaps.set(team.team, list);
+            raceGaps.set(team, list);
 
-            if (!perTeam.has(team.team)) perTeam.set(team.team, { color: team.color, gaps: [] });
+            if (!perTeam.has(team)) perTeam.set(team, { color: row.roster![driverNumber].teamColor.slice(1), gaps: [] });
         }
 
         for (const [teamName, gaps] of raceGaps) {

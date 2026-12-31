@@ -43,6 +43,9 @@ export function CareerStats({ driverName, teamColor }: { driverName: string; tea
             <h3 className='mb-3 text-[11px] font-bold uppercase tracking-widest text-zinc-400'>
                 Career
             </h3>
+            {data?.failed?.includes('titles') && (
+                <p className='mb-2 text-xs text-zinc-400'>Title count unavailable because season records are incomplete.</p>
+            )}
             <div className='grid grid-cols-2 gap-3 sm:grid-cols-5'>
                 {tiles.map((tile) => {
                     const Icon = tile.icon;

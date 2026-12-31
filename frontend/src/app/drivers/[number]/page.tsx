@@ -29,7 +29,7 @@ const STAT_VALUE = 'mt-1 font-mono text-3xl font-bold text-zinc-100';
 export default function DriverProfilePage({ params }: { params: Promise<{ number: string }> }) {
     const { number } = use(params);
     const driverNumber = Number(number);
-    const { data: profile, loading, error } = useDriverProfile(driverNumber);
+    const { data: profile, season, loading, error } = useDriverProfile(driverNumber);
     usePageTitle(profile?.driverName);
 
     if (loading) {
@@ -98,6 +98,7 @@ export default function DriverProfilePage({ params }: { params: Promise<{ number
                                     />
                                     {profile.teamName}
                                 </Link>
+                                <p className='text-xs uppercase tracking-widest text-zinc-400'>{season} season</p>
                                 <h1 className='mt-1 text-3xl font-black leading-tight tracking-tight text-white sm:text-4xl'>
                                     {profile.driverName}
                                 </h1>

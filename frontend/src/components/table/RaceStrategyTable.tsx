@@ -1,13 +1,15 @@
 'use client';
 
+import { conflicts } from '@/utils/stintChecks';
 import { DriverResult, PitStop, RaceControlEvent, Stint } from '@/types/results';
-import { getSafetyCarWindows, isLapUnderSafetyCar } from '@/utils/raceControl';
+import { getSafetyCarWindows } from '@/utils/raceControl';
 import { TABLE_CONTAINER_CLASS } from '@/utils/styles';
 import { ArrowRight, ChevronDown, Fuel, History, ShieldAlert, Timer } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 interface Props {
     pitStops: PitStop[];
+    laps: { driver_number: number; lap_number: number; is_pit_out_lap: boolean }[];
     stints: Stint[];
     results: DriverResult[];
     lookup: Record<number, { name: string; team: string; teamColor: string }>;
@@ -24,7 +26,7 @@ const getCompoundStyles = (compound: string) => {
     return 'bg-zinc-800 text-zinc-400 border-zinc-700';
 };
 
-export const RaceStrategyTable = ({ pitStops, stints, results, lookup, raceControl }: Props) => {
+export const RaceStrategyTable = ({ laps, pitStops, stints, results, lookup, raceControl }: Props) => {
     const safetyCarWindows = useMemo(() => getSafetyCarWindows(raceControl ?? []), [raceControl]);
     const [expanded, setExpanded] = useState<Set<number>>(new Set());
 
@@ -97,8 +99,8 @@ export const RaceStrategyTable = ({ pitStops, stints, results, lookup, raceContr
                     {safetyCarWindows.length > 0 && (
                         <div className='flex items-center gap-1.5 text-[10px] font-bold text-yellow-400 uppercase tracking-wider'>
                             <ShieldAlert className='w-3.5 h-3.5' />
-                            SC:{' '}
-                            {safetyCarWindows.map((w) => `L${w.startLap}–${w.endLap}`).join(', ')}
+                            Neutralisations:{' '}
+                            {safetyCarWindows.map((w) => `${w.kind} L${w.startLap}–${w.endLap}`).join(', ')}
                         </div>
                     )}
                     {driverNumbers.length > 0 && (
@@ -156,14 +158,12 @@ export const RaceStrategyTable = ({ pitStops, stints, results, lookup, raceContr
                                     </div>
 
                                     <div className='flex items-center gap-1.5 min-w-0 overflow-hidden flex-wrap'>
-                                        {driverStints.map((stint, idx) => {
-                                            const matchingPit = pits[idx];
+                                        {driverStints.map((stint) => {
+                                            const matchingPit = pits.find(p => p.lap_number === stint.lap_end);
                                             const pitUnderSC =
                                                 matchingPit &&
-                                                isLapUnderSafetyCar(
-                                                    matchingPit.lap_number,
-                                                    safetyCarWindows
-                                                );
+                                                safetyCarWindows.find(w => matchingPit.lap_number >= w.startLap &&
+                                                    matchingPit.lap_number <= w.endLap);
 
                                             return (
                                                 <span
@@ -172,10 +172,10 @@ export const RaceStrategyTable = ({ pitStops, stints, results, lookup, raceContr
                                                 >
                                                     <span
                                                         className={`text-[10px] font-black px-1.5 py-0.5 rounded border uppercase shrink-0 ${getCompoundStyles(
-                                                            stint.compound
+                                                            conflicts(stint, pits) ? '' : stint.compound
                                                         )}`}
                                                     >
-                                                        {stint.compound?.charAt(0) || 'S'}
+                                                        {conflicts(stint, pits) ? '?' : stint.compound?.charAt(0) || '?'}
                                                     </span>
                                                     {matchingPit && (
                                                         <>
@@ -188,7 +188,7 @@ export const RaceStrategyTable = ({ pitStops, stints, results, lookup, raceContr
                                                                 }`}
                                                             >
                                                                 L{matchingPit.lap_number}
-                                                                {pitUnderSC ? ' (SC)' : ''}
+                                                                {pitUnderSC ? ` (${pitUnderSC.kind})` : ''}
                                                             </span>
                                                             <ArrowRight className='w-3 h-3 text-zinc-700 shrink-0' />
                                                         </>
@@ -212,16 +212,25 @@ export const RaceStrategyTable = ({ pitStops, stints, results, lookup, raceContr
                                 {/* Expanded detail */}
                                 {isExpanded && (
                                     <div className='flex flex-wrap items-center gap-y-4 gap-x-2 px-4 pb-4 pl-17'>
+                                        {driverStints.some(s => conflicts(s, pits)) && (
+                                            <div className='w-full text-xs space-y-1'>
+                                                <p className='text-amber-400'>Reported stint ranges conflict with pit visits. Tyres marked ? are unverified.</p>
+                                                <p>Pit-out laps · {laps.filter(l => l.driver_number === driverNum && l.is_pit_out_lap)
+                                                    .map(l => l.lap_number).join(', ') || 'Unavailable'}</p>
+                                                {pits.map(p => <p key={p.date} className='font-mono text-zinc-300'>
+                                                    L{p.lap_number} · Stationary {p.stop_duration != null && p.stop_duration > 0 ? p.stop_duration.toFixed(2) + 's' : '—'}
+                                                    {' · '}Lane {p.lane_duration > 0 ? p.lane_duration.toFixed(2) + 's' : '—'}
+                                                </p>)}
+                                            </div>
+                                        )}
                                         {driverStints.map((stint, idx) => {
-                                            const matchingPit = pits[idx];
+                                            const matchingPit = pits.find(p => p.lap_number === stint.lap_end);
                                             const hasNextStint = idx < driverStints.length - 1;
                                             const totalLaps = stint.lap_end - stint.lap_start + 1;
                                             const pitUnderSC =
                                                 matchingPit &&
-                                                isLapUnderSafetyCar(
-                                                    matchingPit.lap_number,
-                                                    safetyCarWindows
-                                                );
+                                                safetyCarWindows.find(w => matchingPit.lap_number >= w.startLap &&
+                                                    matchingPit.lap_number <= w.endLap);
 
                                             return (
                                                 <div
@@ -232,10 +241,10 @@ export const RaceStrategyTable = ({ pitStops, stints, results, lookup, raceContr
                                                         <div className='flex items-center min-w-0 overflow-hidden'>
                                                             <span
                                                                 className={`text-[9px] font-black px-1.5 py-0.5 rounded border tracking-wider mr-2 uppercase shrink-0 ${getCompoundStyles(
-                                                                    stint.compound
+                                                                    conflicts(stint, pits) ? '' : stint.compound
                                                                 )}`}
                                                             >
-                                                                {stint.compound?.charAt(0) || 'S'}
+                                                                {conflicts(stint, pits) ? '?' : stint.compound?.charAt(0) || '?'}
                                                             </span>
                                                             <div className='text-xs font-mono whitespace-nowrap truncate text-zinc-300 font-bold'>
                                                                 Laps {stint.lap_start}–

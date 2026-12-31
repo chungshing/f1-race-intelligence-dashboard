@@ -1,3 +1,4 @@
+import { annualLeader } from './seasons';
 import { jolpica, jolpicaTotal, matchDriverId } from '@/lib/jolpica';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -110,6 +111,19 @@ export async function fetchCircuitHistory(
     };
 }
 
+async function careerTitles(id: string) {
+    const response = await jolpica(`/drivers/${id}/seasons.json?limit=100`);
+    const seasons = response?.MRData.SeasonTable?.Seasons;
+    if (!seasons?.length || seasons.length !== Number(response?.MRData.total)) return null;
+    let count = 0;
+    for (const { season } of seasons) {
+        const leader = await annualLeader(Number(season));
+        if (leader?.complete == null) return null;
+        if (leader.complete && leader.top.Driver.driverId === id) count++;
+    }
+    return count;
+}
+
 /** Career totals for a current driver, matched by full name. */
 export async function fetchDriverCareer(name: string): Promise<HistoryResult<DriverCareerData>> {
     const drivers = await jolpica('/current/drivers.json?limit=100');
@@ -121,7 +135,7 @@ export async function fetchDriverCareer(name: string): Promise<HistoryResult<Dri
     const second = await jolpicaTotal(`/drivers/${id}/results/2.json?limit=1`);
     const third = await jolpicaTotal(`/drivers/${id}/results/3.json?limit=1`);
     const poles = await jolpicaTotal(`/drivers/${id}/qualifying/1.json?limit=1`);
-    const titles = await jolpicaTotal(`/drivers/${id}/driverStandings/1.json?limit=1`);
+    const titles = await careerTitles(id);
     const starts = await jolpicaTotal(`/drivers/${id}/results.json?limit=1`);
 
     const podiums =

@@ -52,7 +52,7 @@ export function TeamComparisonChart<T extends { round: number; country: string }
                     tick={{ fontSize: 11, fill: '#a1a1aa' }}
                     axisLine={false}
                     tickLine={false}
-                    width={36}
+                    width={64}
                     tickFormatter={(v) => Number(v).toFixed(decimals)}
                 />
                 <Tooltip
@@ -76,7 +76,7 @@ export function TeamComparisonChart<T extends { round: number; country: string }
                     stroke={formatHexColor(colorA)}
                     strokeWidth={2}
                     dot={false}
-                    connectNulls
+                    connectNulls={keyA !== 'aPit'}
                     activeDot={{ r: 4 }}
                 />
                 <Line
@@ -86,7 +86,7 @@ export function TeamComparisonChart<T extends { round: number; country: string }
                     stroke={formatHexColor(colorB)}
                     strokeWidth={2}
                     dot={false}
-                    connectNulls
+                    connectNulls={keyA !== 'aPit'}
                     activeDot={{ r: 4 }}
                 />
             </LineChart>

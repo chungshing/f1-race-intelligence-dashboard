@@ -1,3 +1,4 @@
+import { raceLabels } from '@/utils/seasonCells';
 import { parseJsonField } from '@/utils/form';
 import {
     groupByMeeting,
@@ -60,6 +61,7 @@ export function buildDriverComparison(
     weekends: RaceWeekend[]
 ): DriverComparisonResult {
     const byMeeting = groupByMeeting(raceRows);
+    const labels = raceLabels(weekends);
     const meetingOrder = getChronologicalMeetingOrder(weekends);
 
     const rounds: ComparisonRound[] = [];
@@ -168,7 +170,7 @@ export function buildDriverComparison(
         rounds.push({
             round,
             meetingKey,
-            country: raceSession.country,
+            country: labels.get(meetingKey) ?? raceSession.country,
             driverAPosition: aEntry.position,
             driverAStatus: aStatus,
             driverBPosition: bEntry.position,

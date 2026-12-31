@@ -8,7 +8,7 @@ export function useDriverProfile(driverNumber: number) {
         ? buildDriverProfile(driverNumber, standing, drivers, rows, races)
         : null;
     return {
-        data, loading,
+        data, season, loading,
         error: error ? 'Failed to load driver profile' :
             !loading && !standing ? `Driver not found in ${season}` : null,
     };

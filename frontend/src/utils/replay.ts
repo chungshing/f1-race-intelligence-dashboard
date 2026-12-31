@@ -1,11 +1,13 @@
+import { buildStatusWindows, isRedFlag } from './raceControl';
+import { conflicts } from './stintChecks';
 import type { SupabaseLapRow } from '@/types/laps';
 import type { PitStop, RaceControlEvent, Stint } from '@/types/results';
 
-export type RaceStatus = 'green' | 'SC' | 'VSC' | 'red';
+export type RaceStatus = 'green' | 'SC' | 'VSC' | 'red' | 'chequered' | 'finished';
 
 export interface ReplayDriverState {
     driverNumber: number;
-    /** null once the driver has retired */
+    /** null for missing timing, missing grid slots and retirements */
     position: number | null;
     /** Seconds behind the leader (null for the leader, lapped cars and retirements) */
     gapSeconds: number | null;
@@ -59,39 +61,16 @@ interface GridLike {
     position: number | null;
 }
 
-function buildStatusWindows(raceControl: RaceControlEvent[]): StatusWindow[] {
-    const windows: StatusWindow[] = [];
-    let open: { start: number; kind: 'SC' | 'VSC' } | null = null;
-
-    const events = raceControl
-        .filter((e) => e.category === 'SafetyCar' && e.lapNumber != null)
-        .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''));
-
-    for (const event of events) {
-        const message = event.message?.toUpperCase() ?? '';
-        const lap = event.lapNumber as number;
-
-        if (message.includes('DEPLOYED')) {
-            open = { start: lap, kind: message.includes('VIRTUAL') ? 'VSC' : 'SC' };
-        } else if (open && (message.includes('IN THIS LAP') || message.includes('ENDING'))) {
-            windows.push({ start: open.start, end: lap, kind: open.kind });
-            open = null;
-        }
-    }
-
-    return windows;
-}
-
-function compoundAt(stints: Stint[], driver: number, lap: number) {
+function compoundAt(stints: Stint[], pitStops: PitStop[], driver: number, lap: number) {
     const own = stints
         .filter((s) => s.driver_number === driver)
         .sort((a, b) => a.stint_number - b.stint_number);
     if (own.length === 0) return { compound: null, age: null };
 
     const lapToFind = Math.max(lap, 1);
-    const stint =
-        own.find((s) => lapToFind >= s.lap_start && lapToFind <= s.lap_end) ??
-        (lapToFind < own[0].lap_start ? own[0] : own[own.length - 1]);
+    const stint = own.find(s => lapToFind >= s.lap_start && lapToFind <= s.lap_end);
+    if (!stint || conflicts(stint, pitStops)) return { compound: null, age: null };
+    if (stint.tyre_age_at_start == null) return { compound: stint.compound, age: null };
 
     // Age at the end of this lap; on the grid it is the age the tyre starts with.
     const age = lap === 0 ? stint.tyre_age_at_start : stint.tyre_age_at_start + (lap - stint.lap_start) + 1;
@@ -148,11 +127,15 @@ export function buildReplay(
         lastCompleted.set(driver, last);
     }
 
-    const statusWindows = buildStatusWindows(raceControl);
+    const statusWindows = buildStatusWindows(raceControl, maxLap);
     const redFlagLaps = new Set(
-        raceControl.filter((e) => e.flag === 'RED' && e.lapNumber != null).map((e) => e.lapNumber as number)
+        raceControl.filter((e) => isRedFlag(e) && e.lapNumber != null).map((e) => e.lapNumber as number)
     );
     const statusAt = (lap: number): RaceStatus => {
+        if (raceControl.some(e => (e.lapNumber ?? maxLap) === lap && /SESSION FINISHED/i.test(e.message ?? ''))) {
+            return 'finished';
+        }
+        if (raceControl.some(e => (e.lapNumber ?? maxLap) === lap && e.flag === 'CHEQUERED')) return 'chequered';
         if (redFlagLaps.has(lap)) return 'red';
         const window = statusWindows.find((w) => lap >= w.start && lap <= w.end);
         return window ? window.kind : 'green';
@@ -170,6 +153,7 @@ export function buildReplay(
     let best: { driverNumber: number; time: number; lap: number } | null = null;
 
     // ---- Lap 0: the starting grid
+    const positions = new Map(grid.map(g => [g.driverNumber, g.position]));
     const gridOrder = grid
         .filter((g) => g.position != null && drivers.has(g.driverNumber))
         .sort((a, b) => (a.position as number) - (b.position as number))
@@ -181,11 +165,11 @@ export function buildReplay(
         lap: 0,
         status: 'green',
         fastestLap: null,
-        drivers: startOrder.map((driverNumber, index) => {
-            const tyre = compoundAt(stints, driverNumber, 0);
+        drivers: startOrder.map((driverNumber) => {
+            const tyre = compoundAt(stints, pitStops, driverNumber, 0);
             return {
                 driverNumber,
-                position: index + 1,
+                position: positions.get(driverNumber) ?? null,
                 gapSeconds: null,
                 lapsDown: 0,
                 intervalSeconds: null,
@@ -199,7 +183,7 @@ export function buildReplay(
             };
         }),
     });
-    previousPositions = new Map(startOrder.map((d, i) => [d, i + 1]));
+    previousPositions = new Map(gridOrder.map(d => [d, positions.get(d)!]));
 
     // ---- Every completed lap
     for (let lap = 1; lap <= maxLap; lap++) {
@@ -208,7 +192,7 @@ export function buildReplay(
             const time = endTime(driver, lap);
             if (time != null) crossings.push({ driver, time });
         }
-        crossings.sort((a, b) => a.time - b.time);
+        crossings.sort((a, b) => a.time - b.time || a.driver - b.driver);
 
         const leaderTime = crossings[0]?.time ?? 0;
         const leaderLap = crossings[0] ? durations.get(crossings[0].driver)?.get(lap) ?? 0 : 0;
@@ -230,7 +214,7 @@ export function buildReplay(
             const ahead = index > 0 ? crossings[index - 1] : null;
             const aheadGap = ahead ? (ahead.time - leaderTime) / 1000 : 0;
             const aheadLapsDown = leaderLap > 0 ? Math.floor(aheadGap / leaderLap) : 0;
-            const tyre = compoundAt(stints, crossing.driver, lap);
+            const tyre = compoundAt(stints, pitStops, crossing.driver, lap);
             const lastLap = durations.get(crossing.driver)?.get(lap) ?? null;
 
             states.push({
@@ -271,13 +255,13 @@ export function buildReplay(
         for (const driver of missing) {
             const completed = lastCompleted.get(driver) ?? 0;
             const isOut = retiredDrivers.has(driver) && lap > completed;
-            const tyre = compoundAt(stints, driver, Math.min(lap, Math.max(completed, 1)));
+            const tyre = compoundAt(stints, pitStops, driver, Math.min(lap, Math.max(completed, 1)));
 
             const state: ReplayDriverState = {
                 driverNumber: driver,
                 position: null,
                 gapSeconds: null,
-                lapsDown: Math.max(lap - completed, 1),
+                lapsDown: completed > 0 ? Math.max(lap - completed, 0) : 0,
                 intervalSeconds: null,
                 compound: tyre.compound,
                 tyreAge: tyre.age,
@@ -291,14 +275,13 @@ export function buildReplay(
         }
 
         const ordered = [...states, ...running, ...retired];
-        ordered.forEach((state, index) => {
-            if (!state.out) state.position = index + 1;
+        ordered.forEach((state) => {
             const previous = previousPositions.get(state.driverNumber);
-            state.positionChange = !state.out && previous != null ? previous - (state.position as number) : 0;
+            state.positionChange = state.position != null && previous != null ? previous - state.position : 0;
         });
 
         previousPositions = new Map(
-            ordered.filter((s) => !s.out).map((s) => [s.driverNumber, s.position as number])
+            ordered.filter((s) => s.position != null).map((s) => [s.driverNumber, s.position as number])
         );
 
         frames.push({ lap, drivers: ordered, status: statusAt(lap), fastestLap: best ? { ...best } : null });
@@ -308,13 +291,16 @@ export function buildReplay(
     const events: ReplayEvent[] = [];
 
     for (const stop of pitStops) {
-        const next = compoundAt(stints, stop.driver_number, stop.lap_number + 1);
-        const duration = stop.stop_duration > 0 ? stop.stop_duration : stop.lane_duration;
+        const next = compoundAt(stints, pitStops, stop.driver_number, stop.lap_number + 1);
+        const times = [
+            stop.stop_duration != null && stop.stop_duration > 0 ? `stationary ${stop.stop_duration.toFixed(2)}s` : 'stationary unavailable',
+            stop.lane_duration > 0 ? `lane ${stop.lane_duration.toFixed(2)}s` : 'lane unavailable',
+        ].join(' · ');
         events.push({
             lap: stop.lap_number,
             kind: 'pit',
             driverNumber: stop.driver_number,
-            text: `pits${duration > 0 ? ` · ${duration.toFixed(1)}s` : ''}${next.compound ? ` · on ${next.compound.toLowerCase()}s` : ''}`,
+            text: `pits · ${times}${next.compound ? ` · on ${next.compound.toLowerCase()}s` : ''}`,
         });
     }
 

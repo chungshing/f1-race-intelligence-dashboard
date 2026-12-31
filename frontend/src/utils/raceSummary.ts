@@ -1,3 +1,4 @@
+import { buildStatusWindows, isRedFlag } from './raceControl';
 import { DriverResult, RaceControlEvent, WeatherSnapshot } from '@/types/results';
 
 export interface RaceSummary {
@@ -13,27 +14,21 @@ export function buildRaceSummary(
     raceControl?: RaceControlEvent[] | null,
     weather?: WeatherSnapshot[] | null
 ): RaceSummary {
-    let safetyCars = 0;
-    let virtualSafetyCars = 0;
-    let redFlags = 0;
+    const windows = buildStatusWindows(raceControl ?? [], Number.MAX_SAFE_INTEGER);
+    const safetyCars = windows.filter(w => w.kind === 'SC').length;
+    const virtualSafetyCars = windows.length - safetyCars;
+    const redLaps = new Set<number | string | null>();
 
     for (const event of raceControl ?? []) {
-        const message = event.message?.toUpperCase() ?? '';
-
-        if (event.category === 'SafetyCar' && message.includes('DEPLOYED')) {
-            if (message.includes('VIRTUAL')) virtualSafetyCars++;
-            else safetyCars++;
-        }
-
-        if (event.flag === 'RED' && (event.scope == null || event.scope === 'Track')) {
-            redFlags++;
+        if (isRedFlag(event)) {
+            redLaps.add(event.lapNumber ?? event.date);
         }
     }
 
     return {
         safetyCars,
         virtualSafetyCars,
-        redFlags,
+        redFlags: redLaps.size,
         dnfs: classification.filter((d) => d.dnf).length,
         wet: (weather ?? []).some((w) => (w.rainfall ?? 0) > 0),
     };

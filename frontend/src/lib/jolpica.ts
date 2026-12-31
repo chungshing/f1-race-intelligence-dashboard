@@ -47,6 +47,7 @@ export interface JolpicaStandingsList {
 export interface JolpicaResponse {
     MRData: {
         total?: string;
+        SeasonTable?: { Seasons: { season: string }[] };
         DriverTable?: { Drivers: JolpicaDriver[] };
         RaceTable?: { Races: JolpicaRace[] };
         StandingsTable?: { StandingsLists: JolpicaStandingsList[] };
@@ -68,7 +69,8 @@ async function throttle() {
 
 /** One cached GET. Spaced out, and retried if Jolpica still rate-limits us. */
 export async function jolpica(path: string): Promise<JolpicaResponse | null> {
-    for (let attempt = 0; attempt < 3; attempt++) {
+    const attempts = path.endsWith('/driverStandings.json?limit=1') ? 4 : 3;
+    for (let attempt = 0; attempt < attempts; attempt++) {
         try {
             await throttle();
             const res = await fetch(
@@ -79,16 +81,14 @@ export async function jolpica(path: string): Promise<JolpicaResponse | null> {
             );
 
             if (res.status === 429) {
-                const retryAfter = Number(res.headers.get('retry-after'));
-                console.warn(`Jolpica 429 for ${path}`);
-                await wait(
-                    Math.min(
-                        Number.isFinite(retryAfter) && retryAfter > 0
-                            ? retryAfter * 1000
-                            : 1000 * (attempt + 1),
-                        5000
-                    )
-                );
+                const header = res.headers.get('retry-after');
+                const requested = header && /^\d+$/.test(header)
+                    ? Number(header) * 1000 : Date.parse(header ?? '') - Date.now();
+                const delay = requested > 0 ? requested : 1000 * 2 ** attempt;
+                // Respect the provider's recovery window across concurrent career requests.
+                // Leave unavailable stats unresolved rather than retrying before a long reset.
+                if (delay > 30000) return null;
+                nextSlot = Math.max(nextSlot, Date.now() + delay);
                 continue;
             }
             if (!res.ok) {

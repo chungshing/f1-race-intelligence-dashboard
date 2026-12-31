@@ -1,6 +1,18 @@
 import type { HistoryResult } from '@/lib/history';
 import { jolpica, jolpicaTotal } from '@/lib/jolpica';
 
+// Both the archive and career totals must use the same winner and finality test.
+export async function annualLeader(year: number) {
+    const response = await jolpica(`/${year}/driverStandings.json?limit=1`);
+    const list = response?.MRData.StandingsTable?.StandingsLists[0];
+    const top = list?.DriverStandings?.[0];
+    if (!list || Number(list.season) !== year || !top?.Driver.driverId ||
+        top.position !== '1' || !(Number(list.round) > 0)) return null;
+    const rounds = year === new Date().getUTCFullYear()
+        ? await jolpicaTotal(`/${year}.json?limit=1`) : Number(list.round);
+    return { top, round: Number(list.round), complete: rounds ? Number(list.round) >= rounds : null };
+}
+
 const FIRST_SEASON = 1950;
 
 const fail = (status: number, error: string) => ({ ok: false as const, status, error });
@@ -46,15 +58,13 @@ export async function fetchDecadeChampions(
     const champions: SeasonChampion[] = [];
     // Sequential on purpose: Jolpica allows only a few requests per second.
     for (let year = last; year >= first; year--) {
-        const response = await jolpica(`/${year}/driverStandings.json?limit=1`);
-        const list = response?.MRData.StandingsTable?.StandingsLists[0];
-        const top = list?.DriverStandings?.[0];
-        if (!list || !top) continue;
-
+        const leader = await annualLeader(year);
+        if (!leader) continue;
+        const { top } = leader;
         champions.push({
             season: year,
-            round: Number(list.round),
-            provisional: false,
+            round: leader.round,
+            provisional: !leader.complete,
             driver: {
                 name: fullName(top.Driver),
                 team: top.Constructors?.[0]?.name ?? '',
@@ -65,13 +75,6 @@ export async function fetchDecadeChampions(
     }
 
     if (champions.length === 0) return fail(502, 'Season history unavailable');
-
-    // Only the current season can still be running. It is final once every round has been raced.
-    const newest = champions[0];
-    if (newest.season === latest) {
-        const rounds = await jolpicaTotal(`/${latest}.json?limit=1`);
-        newest.provisional = rounds === null || newest.round < rounds;
-    }
 
     return { ok: true, data: champions };
 }

@@ -54,9 +54,9 @@ export default function Home() {
     }, []);
 
     const formMap = useMemo(() => {
-        const form = buildRecentForm(rows, standings.map((driver) => driver.driverNumber));
+        const form = buildRecentForm(rows, standings.map((driver) => driver.driverNumber), 5, races);
         return Object.fromEntries(form.map((driver) => [driver.driverNumber, driver.results]));
-    }, [rows, standings]);
+    }, [rows, standings, races]);
     const hasStandings = standings.length > 0 || teams.length > 0;
 
     return (

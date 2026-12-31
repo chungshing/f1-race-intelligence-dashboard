@@ -1,3 +1,4 @@
+import { isSepang, venueLabel } from '@/lib/venues';
 import { getRaces } from '@/lib/app';
 import { STALE } from '@/lib/cacheTimes';
 import { RaceWeekend, SupabaseRaceRow } from '@/types/race';
@@ -6,11 +7,11 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 export function mapRaceWeekends(rows: SupabaseRaceRow[]): RaceWeekend[] {
     const parsed: RaceWeekend[] = rows.map((race) => ({
         meetingKey: race.meeting_key,
-        circuit: race.circuit,
+        circuit: venueLabel(race.circuit),
         country: race.country,
         year: race.year,
         circuitImage: race.circuit_image || '',
-        countryFlag: race.country_flag || '',
+        countryFlag: isSepang(race.circuit) ? 'https://flagcdn.com/w80/my.png' : race.country_flag || '',
         circuitType: race.circuit_type || 'Unknown',
         sessions: JSON.parse(race.sessions_json || '[]'),
     }));

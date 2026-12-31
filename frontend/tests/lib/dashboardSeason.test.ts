@@ -91,3 +91,9 @@ describe('dashboard season isolation', () => {
         expect(buildRecentForm(season.rows, [4])[0].results).toEqual([2]);
     });
 });
+
+it('uses calendar order when an earlier event has a higher meeting ID', () => {
+    const races = [1308, 1298, 1299, 1300, 1301, 1302].map(key => race(2026, key));
+    const rows = races.map((r, i) => result(r, 'Race', i, [2, 3, 5, 4, 1, 3][i], 12));
+    expect(buildRecentForm(rows.reverse(), [12], 5, races)[0].results).toEqual([3, 5, 4, 1, 3]);
+});

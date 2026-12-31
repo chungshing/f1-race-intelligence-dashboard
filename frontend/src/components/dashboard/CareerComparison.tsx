@@ -71,6 +71,9 @@ export function CareerComparison({
             <h3 className='mb-1 text-center text-[10px] font-bold uppercase tracking-widest text-zinc-400'>
                 Career
             </h3>
+            {(a.data?.failed?.includes('titles') || b.data?.failed?.includes('titles')) && (
+                <p className='text-center text-xs text-zinc-400'>A missing title count means season records are incomplete.</p>
+            )}
             <Row label='Titles' a={a.data?.titles} b={b.data?.titles} pending={pending} />
             <Row label='Wins' a={a.data?.wins} b={b.data?.wins} pending={pending} />
             <Row label='Poles' a={a.data?.poles} b={b.data?.poles} pending={pending} />

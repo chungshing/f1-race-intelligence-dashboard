@@ -1,5 +1,6 @@
 'use client';
 
+import { conflicts } from '@/utils/stintChecks';
 import { LapHeatmapGrid } from '@/components/chart/LapHeatmapGrid';
 import { LapPaceChart } from '@/components/chart/LapPaceChart';
 import { OvertakesCard } from '@/components/chart/OvertakesCard';
@@ -97,8 +98,10 @@ export default function RacePage({ params }: { params: Promise<{ meetingkey: str
     const { meetingkey } = use(params);
 
     const { data: rows, loading } = useMeetingResults(Number(meetingkey));
-    const { data: weekends } = useRaceWeekends();
-    const circuit = weekends.find((w) => w.meetingKey === Number(meetingkey))?.circuit;
+    const [now] = useState(Date.now);
+    const { data: weekends, loading: calendarLoading } = useRaceWeekends();
+    const weekend = weekends.find((w) => w.meetingKey === Number(meetingkey));
+    const circuit = weekend?.circuit;
 
     const results = useMemo<RaceResult[]>(
         () =>
@@ -183,7 +186,7 @@ export default function RacePage({ params }: { params: Promise<{ meetingkey: str
     const countryName = results[0]?.country || 'Race Weekend';
     usePageTitle(countryName);
 
-    if (loading) {
+    if (loading || (!results.length && calendarLoading)) {
         return (
             <AppLayout>
                 <div className='flex items-center justify-center min-h-[50vh]'>
@@ -196,6 +199,18 @@ export default function RacePage({ params }: { params: Promise<{ meetingkey: str
                 </div>
             </AppLayout>
         );
+    }
+
+    if (!results.length && weekend?.sessions.some(s => Date.parse(s.dateEnd || s.dateStart) > now)) {
+        return <AppLayout>
+            <PageHeading eyebrow='Weekend preview' title={weekend.country} description={weekend.circuit} />
+            <div className='rounded-xl border border-zinc-800 p-5 text-sm space-y-3'>
+                <p>Results pending until sessions finish.</p>
+                {weekend.sessions.map(s => <div key={s.dateStart} className='flex justify-between gap-4'>
+                    <strong>{s.sessionName}</strong><time dateTime={s.dateStart}>{new Date(s.dateStart).toLocaleString()}</time>
+                </div>)}
+            </div>
+        </AppLayout>;
     }
 
     if (results.length === 0) {
@@ -345,7 +360,7 @@ export default function RacePage({ params }: { params: Promise<{ meetingkey: str
                             <div className='space-y-6'>
                                 <div className='grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-6 items-stretch'>
                                     <div className='flex flex-col *:flex-1'>
-                                        <RaceStrategyTable
+                                        <RaceStrategyTable laps={activeSessionLaps}
                                             pitStops={activeRace.pitStops}
                                             stints={activeRace.stints}
                                             lookup={driverLookup}
@@ -354,7 +369,7 @@ export default function RacePage({ params }: { params: Promise<{ meetingkey: str
                                         />
                                     </div>
                                     <div className='flex flex-col *:flex-1'>
-                                        <PitStopLeaderboard
+                                        <PitStopLeaderboard raceControl={activeRace.raceControl}
                                             pitStops={activeRace.pitStops}
                                             lookup={driverLookup}
                                         />
@@ -400,7 +415,7 @@ export default function RacePage({ params }: { params: Promise<{ meetingkey: str
                                         <div className='flex flex-col *:flex-1'>
                                             <TyreDegradationCard
                                                 sessionKey={activeRace.sessionKey}
-                                                stints={activeRace.stints}
+                                                stints={activeRace.stints?.filter(s => !conflicts(s, activeRace.pitStops ?? []))}
                                                 raceControl={activeRace.raceControl}
                                             />
                                         </div>

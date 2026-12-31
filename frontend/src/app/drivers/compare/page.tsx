@@ -12,6 +12,7 @@ import NextImage from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
 import { SeasonDataStatus } from '@/components/ui/SeasonDataStatus';
+import { SeasonSelector } from '@/components/ui/SeasonSelector';
 import { PageHeading } from '@/components/ui/PageHeading';
 
 function formatPosition(position: number | null, status: PositionStatus | null): string {
@@ -82,12 +83,12 @@ export default function DriverComparePage() {
     usePageTitle('Compare Drivers');
     const [driverA, setDriverA] = useState<number | null>(null);
     const [driverB, setDriverB] = useState<number | null>(null);
-    const { data: comparison, allDrivers, loading, season, error } = useDriverComparison(driverA, driverB);
+    const { data: comparison, allDrivers, loading, season, selectSeason, error } = useDriverComparison(driverA, driverB);
 
     return (
         <AppLayout>
             <div className='space-y-6'>
-                <PageHeading eyebrow='Head to head' title={`${season} Driver Comparison`} description='Choose two drivers to compare form, pace, results and season totals.' />
+                <PageHeading actions={<SeasonSelector season={season} onChange={selectSeason} />} eyebrow='Head to head' title={`${season} Driver Comparison`} description='Choose two drivers to compare career totals, points and race results.' />
 
                 {loading ? (
                     <div className='h-24 bg-zinc-900/40 border border-zinc-800/50 rounded-xl animate-pulse' />

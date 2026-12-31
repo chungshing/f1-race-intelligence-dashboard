@@ -56,6 +56,7 @@ const LEGEND = [
     { label: 'P3', className: 'bg-amber-700/25 text-amber-500' },
     { label: 'Points', className: 'bg-emerald-500/10 text-emerald-400' },
     { label: 'No points', className: 'bg-zinc-900 text-zinc-400' },
+    { label: 'DNS', className: 'bg-amber-500/15 text-amber-400' },
     { label: 'DNF/DSQ', className: 'bg-red-500/15 text-red-400' },
     { label: 'Upcoming', className: 'bg-zinc-900/40 text-zinc-600' },
 ];
@@ -68,7 +69,7 @@ function HeaderCell({ round }: { round: MatrixRound }) {
             className={`px-0.5 pt-2 align-bottom ${round.hasSprint ? SPRINT_BAND : ''}`}
         >
             <span
-                className={`block mx-auto h-24 text-[10px] font-semibold whitespace-nowrap ${
+                className={`block mx-auto min-h-24 py-2 text-[10px] font-semibold whitespace-nowrap ${
                     round.upcoming
                         ? round.hasSprint
                             ? 'text-amber-400/40'

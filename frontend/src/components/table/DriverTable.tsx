@@ -31,7 +31,7 @@ function getFormColor(result: number | string | null): string {
 
 function getFormLabel(result: number | string | null): string {
     if (result === null) return '—';
-    if (typeof result === 'string') return result.slice(0, 1);
+    if (typeof result === 'string') return result;
     return String(result);
 }
 
@@ -122,7 +122,7 @@ export function DriverTable({ standings, limit, formMap }: DriverTableProps) {
                                                 <span
                                                     key={i}
                                                     className={
-                                                        'w-5 h-5 rounded text-[8px] font-black flex items-center justify-center ' +
+                                                        'min-w-6 h-5 rounded text-[9px] font-black flex items-center justify-center ' +
                                                         getFormColor(result)
                                                     }
                                                     title={String(result ?? '—')}

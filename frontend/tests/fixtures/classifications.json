@@ -1,0 +1,18 @@
+[
+  {"driver_number": 1, "session_key": 9993, "meeting_key": 1255, "position": 3, "duration": 1849.769, "dnf": false, "dns": false, "dsq": false},
+  {"driver_number": 22, "session_key": 9993, "meeting_key": 1255, "position": 6, "duration": 1862.253, "dnf": false, "dns": false, "dsq": false},
+  {"driver_number": 6, "session_key": 9993, "meeting_key": 1255, "position": 13, "duration": 1882.365, "dnf": false, "dns": false, "dsq": false},
+  {"driver_number": 30, "session_key": 9993, "meeting_key": 1255, "position": 14, "duration": 1884.869, "dnf": false, "dns": false, "dsq": false},
+  {"driver_number": 1, "session_key": 9994, "meeting_key": 1255, "position": 4, "duration": [91.424, 91.142, 90.817], "dnf": false, "dns": false, "dsq": false},
+  {"driver_number": 6, "session_key": 9994, "meeting_key": 1255, "position": 7, "duration": [91.162, 91.253, 91.079], "dnf": false, "dns": false, "dsq": false},
+  {"driver_number": 22, "session_key": 9994, "meeting_key": 1255, "position": 9, "duration": [91.238, 91.26, 91.638], "dnf": false, "dns": false, "dsq": false},
+  {"driver_number": 30, "session_key": 9994, "meeting_key": 1255, "position": 20, "duration": [92.174, null, null], "dnf": false, "dns": false, "dsq": false},
+  {"driver_number": 1, "session_key": 9998, "meeting_key": 1255, "position": 4, "duration": 5471.682, "dnf": false, "dns": false, "dsq": false},
+  {"driver_number": 6, "session_key": 9998, "meeting_key": 1255, "position": 11, "duration": 5533.901, "dnf": false, "dns": false, "dsq": false},
+  {"driver_number": 30, "session_key": 9998, "meeting_key": 1255, "position": 12, "duration": 5536.173, "dnf": false, "dns": false, "dsq": false},
+  {"driver_number": 22, "session_key": 9998, "meeting_key": 1255, "position": 16, "duration": null, "dnf": false, "dns": false, "dsq": false},
+  {"driver_number": 1, "session_key": 10006, "meeting_key": 1256, "position": 1, "duration": 4926.983, "dnf": false, "dns": false, "dsq": false},
+  {"driver_number": 6, "session_key": 10006, "meeting_key": 1256, "position": 8, "duration": 4964.117, "dnf": false, "dns": false, "dsq": false},
+  {"driver_number": 22, "session_key": 10006, "meeting_key": 1256, "position": 12, "duration": 4985.384, "dnf": false, "dns": false, "dsq": false},
+  {"driver_number": 30, "session_key": 10006, "meeting_key": 1256, "position": 17, "duration": 5009.717, "dnf": false, "dns": false, "dsq": false}
+]

@@ -16,12 +16,15 @@ interface Props {
 const seconds = (value: number | null) => (value == null ? '—' : `${value.toFixed(2)}s`);
 
 export function ConstructorPitStops({ summary, teamColor }: Props) {
-    if (summary.totalStops === 0) return null;
+    if (!summary.totalStops) return <p className='text-xs text-zinc-400'>No comparable pit times recorded.</p>;
 
     const seasonBest = Math.min(...summary.rounds.map((r) => r.best));
 
     return (
         <div className='space-y-3'>
+            <p className='text-xs text-zinc-400'>
+                {summary.usingLaneDuration ? 'Pit lane' : 'Stationary'} times · {summary.totalStops} recorded · {summary.missing} missing · {summary.held} red flag holds excluded
+            </p>
             <div className='grid grid-cols-2 gap-3 lg:grid-cols-4'>
                 <div className={STAT_CARD}>
                     <p className={STAT_LABEL}>Pit crew rank</p>

@@ -1,3 +1,5 @@
+import { sessionTeam } from './sessionChampionship';
+import { suspensionVisits } from '@/utils/raceControl';
 import { PitStop, SupabaseRaceResultRow } from '@/types/results';
 import { DriverStanding } from '@/types/standing';
 import { parseJsonField } from '@/utils/form';
@@ -14,6 +16,8 @@ export interface TeamPitSummary {
     bestStop: number | null;
     medianStop: number | null;
     totalStops: number;
+    held: number;
+    missing: number;
     rank: number | null;
     teamsRanked: number;
     usingLaneDuration: boolean;
@@ -36,26 +40,31 @@ function median(values: number[]): number {
 
 export function buildTeamPitSummary(
     teamName: string,
-    allDrivers: DriverStanding[],
+    _allDrivers: DriverStanding[],
     raceRows: SupabaseRaceResultRow[],
-    meetingOrder: number[]
+    meetingOrder: number[],
+    labels = new Map<number, string>()
 ): TeamPitSummary {
-    const teamByDriver = new Map<number, string>(
-        allDrivers.map((d): [number, string] => [d.driverNumber, d.teamName])
-    );
 
+    let held = 0;
     const stops: TeamStop[] = [];
     for (const row of raceRows) {
         if (row.session_name !== 'Race') continue;
 
-        for (const pit of parseJsonField<PitStop>(row.pit_stops_json)) {
-            const team = teamByDriver.get(pit.driver_number);
-            if (!team) continue;
+        const pits = parseJsonField<PitStop>(row.pit_stops_json);
+        const excluded = suspensionVisits(pits, parseJsonField(row.race_control_json));
+        for (const pit of pits) {
+            const team = sessionTeam(row, pit.driver_number);
+            if (!team || team === 'Unknown') continue;
 
+            if (excluded.has(pit)) {
+                if (team === teamName) held++;
+                continue;
+            }
             stops.push({
                 team,
                 meetingKey: row.meeting_key,
-                country: row.country,
+                country: labels.get(row.meeting_key) ?? row.country,
                 stop: pit.stop_duration ?? null,
                 lane: pit.lane_duration ?? null,
             });
@@ -107,6 +116,8 @@ export function buildTeamPitSummary(
         bestStop: all.length ? Math.min(...all) : null,
         medianStop: all.length ? median(all) : null,
         totalStops: all.length,
+        held,
+        missing: stops.filter(s => s.team === teamName).length - all.length,
         rank: rankIndex >= 0 ? rankIndex + 1 : null,
         teamsRanked: ranked.length,
         usingLaneDuration: !useStopDuration,
