@@ -40,7 +40,7 @@ function SeasonDetail({ season, provisional }: { season: number; provisional: bo
                     {provisional ? `Drivers after round ${data.round}` : 'Final drivers standings'}
                 </h4>
                 <ol className='divide-y divide-zinc-900 rounded-lg border border-zinc-800/80'>
-                    {data.drivers.slice(0, 10).map((d) => (
+                    {data.drivers.map((d) => (
                         <li key={d.position} className='flex items-center gap-3 px-3 py-2 text-sm'>
                             <span className='w-5 text-right font-mono text-xs text-zinc-500'>
                                 {d.position}
@@ -61,7 +61,7 @@ function SeasonDetail({ season, provisional }: { season: number; provisional: bo
                             : 'Final constructors standings'}
                     </h4>
                     <ol className='divide-y divide-zinc-900 rounded-lg border border-zinc-800/80'>
-                        {data.constructors.slice(0, 10).map((t) => (
+                        {data.constructors.map((t) => (
                             <li
                                 key={t.position}
                                 className='flex items-center gap-3 px-3 py-2 text-sm'

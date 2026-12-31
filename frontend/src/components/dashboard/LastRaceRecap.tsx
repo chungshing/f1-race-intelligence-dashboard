@@ -1,5 +1,6 @@
 'use client';
 
+import { suspensionVisits } from '@/utils/raceControl';
 import { RaceSummaryChips } from '@/components/dashboard/RaceSummaryChips';
 import { Card, CardBody, CardHeader, StatTile } from '@/components/ui/Card';
 import { useMeetingResults } from '@/hooks/useMeetingResults';
@@ -75,12 +76,13 @@ export function LastRaceRecap({ meetingKey, country, lookup }: Props) {
             ? summarizeGridRace(buildGridRaceRows(pair.grid, race.classification)).biggestGainer
             : null;
 
-        const stops = race.pitStops ?? [];
-        const useStopDuration = stops.some((s) => s.stop_duration > 0);
+        const holds = suspensionVisits(race.pitStops ?? [], race.raceControl ?? []);
+        const stops = (race.pitStops ?? []).filter(p => !holds.has(p));
+        const useStopDuration = stops.some((s) => s.stop_duration != null && s.stop_duration > 0);
         let fastestPit: { driverNumber: number; duration: number; lap: number } | null = null;
         for (const stop of stops) {
             const duration = useStopDuration ? stop.stop_duration : stop.lane_duration;
-            if (duration > 0 && (!fastestPit || duration < fastestPit.duration)) {
+            if (duration != null && duration > 0 && (!fastestPit || duration < fastestPit.duration)) {
                 fastestPit = {
                     driverNumber: stop.driver_number,
                     duration,
@@ -93,7 +95,7 @@ export function LastRaceRecap({ meetingKey, country, lookup }: Props) {
             podium,
             gainer: gainer && (gainer.delta ?? 0) > 0 ? gainer : null,
             gainerVsQualifying: pair ? !pair.isOfficialGrid : false,
-            fastestPit,
+            fastestPit, useStopDuration,
             summary: buildRaceSummary(race.classification, race.raceControl, race.weather),
         };
     }, [rows]);
@@ -188,7 +190,7 @@ export function LastRaceRecap({ meetingKey, country, lookup }: Props) {
                         )}
 
                         {recap.fastestPit && (
-                            <StatTile label='Fastest pit stop'>
+                            <StatTile label={recap.useStopDuration ? 'Fastest stationary stop' : 'Fastest pit lane time'}>
                                 <div className='mt-1 flex items-baseline justify-between gap-3'>
                                     <div className='min-w-0'>
                                         <p className='text-sm font-bold text-zinc-100 truncate'>

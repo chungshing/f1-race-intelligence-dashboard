@@ -13,7 +13,7 @@ export interface PitStop {
     lap_number: number;
     date: string;
     lane_duration: number;
-    stop_duration: number;
+    stop_duration: number | null;
 }
 
 export interface Stint {
@@ -21,7 +21,7 @@ export interface Stint {
     stint_number: number;
     lap_start: number;
     lap_end: number;
-    tyre_age_at_start: number;
+    tyre_age_at_start: number | null;
     compound: string;
 }
 
@@ -68,6 +68,7 @@ export interface RaceResult {
 }
 
 export interface SupabaseRaceResultRow {
+    roster?: import('@/lib/sessionChampionship').DriverLookup;
     session_key: number;
     meeting_key: number;
     country: string;

@@ -24,7 +24,7 @@ export default function ConstructorProfilePage({
 }) {
     const { teamname } = use(params);
     const teamName = decodeURIComponent(teamname);
-    const { data: profile, loading, error } = useConstructorProfile(teamName);
+    const { data: profile, season, loading, error } = useConstructorProfile(teamName);
     usePageTitle(teamName);
 
     if (loading) {
@@ -106,6 +106,7 @@ export default function ConstructorProfilePage({
                                 >
                                     Constructor
                                 </span>
+                                <p className='text-xs uppercase tracking-widest text-zinc-400'>{season} season</p>
                                 <h1 className='mt-1 text-3xl font-black leading-tight tracking-tight text-white sm:text-4xl'>
                                     {profile.teamName}
                                 </h1>

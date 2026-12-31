@@ -49,3 +49,8 @@ export function driverColorMap(drivers: DriverStanding[]): Map<number, string> {
     );
     return result;
 }
+
+export function raceLabels(weekends: { meetingKey: number; country: string; circuit: string }[]) {
+    const name = createRaceNamer(weekends);
+    return new Map(weekends.map(r => [r.meetingKey, name(r)]));
+}

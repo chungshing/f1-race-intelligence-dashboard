@@ -38,10 +38,10 @@ export default function DriversPage() {
     const formMap = useMemo(() => {
         const rows = buildRecentForm(
             seasonRows,
-            standings.map((s) => s.driverNumber)
+            standings.map((s) => s.driverNumber), 5, races
         );
         return Object.fromEntries(rows.map((r) => [r.driverNumber, r.results]));
-    }, [seasonRows, standings]);
+    }, [seasonRows, standings, races]);
 
     const poleSummary = useMemo(
         () => buildPoleStats(seasonRows, standings),

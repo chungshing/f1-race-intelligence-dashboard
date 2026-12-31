@@ -1,3 +1,4 @@
+import { sessionTeam } from './sessionChampionship';
 import {
     getChronologicalMeetingOrder,
     groupByMeeting,
@@ -7,6 +8,7 @@ import {
 import { RaceWeekend } from '@/types/race';
 import { DriverResult, Stint, SupabaseRaceResultRow } from '@/types/results';
 import { DriverStanding } from '@/types/standing';
+import { conflicts } from '@/utils/stintChecks';
 import { parseJsonField } from '@/utils/form';
 import { buildPoleStats } from '@/lib/poles';
 
@@ -127,12 +129,11 @@ function buildSeasonResults(
 
 function buildTeammateH2H(
     driverNumber: number,
-    teamName: string,
     allDrivers: DriverStanding[],
     byMeeting: Map<number, SupabaseRaceResultRow[]>
 ): TeammateH2H[] {
     const teammates = allDrivers.filter(
-        (d) => d.teamName === teamName && d.driverNumber !== driverNumber
+        (d) => d.driverNumber !== driverNumber
     );
 
     return teammates.map((teammate) => {
@@ -143,6 +144,8 @@ function buildTeammateH2H(
         for (const sessions of byMeeting.values()) {
             const raceSession = sessions.find((r) => r.session_name === 'Race');
             if (!raceSession) continue;
+            const team = sessionTeam(raceSession, driverNumber);
+            if (!team || sessionTeam(raceSession, teammate.driverNumber) !== team) continue;
 
             const classification = parseJsonField<DriverResult>(raceSession.classification_json);
             const driverEntry = classification.find((c) => c.driverNumber === driverNumber);
@@ -169,7 +172,7 @@ function buildTeammateH2H(
             teammateWins,
             roundsCompared: compared,
         };
-    });
+    }).filter(pair => pair.roundsCompared > 0);
 }
 
 function buildTyreTendencies(
@@ -180,7 +183,9 @@ function buildTyreTendencies(
 
     for (const row of rows) {
         const stints = parseJsonField<Stint>(row.stints_json);
+        const pits = parseJsonField(row.pit_stops_json);
         for (const stint of stints) {
+            if (conflicts(stint, pits)) continue;
             if (stint.driver_number !== driverNumber || !stint.compound) continue;
             const length = stint.lap_end - stint.lap_start + 1;
             const list = lengthsByCompound.get(stint.compound) ?? [];
@@ -248,7 +253,7 @@ export function buildDriverProfile(
         currentPosition: standing.position,
         currentPoints: standing.points,
         seasonResults,
-        teammateH2H: buildTeammateH2H(driverNumber, standing.teamName, allDrivers, byMeeting),
+        teammateH2H: buildTeammateH2H(driverNumber, allDrivers, byMeeting),
         tyreTendencies: buildTyreTendencies(driverNumber, scoringRows),
         stats: buildDriverStats(seasonResults),
         poles:

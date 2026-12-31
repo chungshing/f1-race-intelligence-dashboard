@@ -13,7 +13,7 @@ interface Message {
 }
 
 const SUGGESTIONS = [
-    'Why didn’t Verstappen win the last race?',
+    'What decided the last Grand Prix?',
     'Who gained the most places last race?',
     'Will it rain at the next race?',
     'How are Ferrari doing this season?',

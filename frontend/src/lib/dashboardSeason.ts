@@ -46,6 +46,7 @@ export function getDashboardSeason(
         rows: seasonRows,
         latestRace: latestGrandPrix?.race ?? null,
         latestRaceSession: latestGrandPrix?.row ?? null,
+        priorRaces: completed.slice(1).map(({ row }) => row),
         standingsSession: completed[0]?.row ?? null,
     };
 }

@@ -137,9 +137,6 @@ export default function RaceWeekendCard({
             <div className='border-b border-zinc-800/60 pb-3'>
                 <div className='flex items-center justify-between'>
                     <span className='text-[10px] font-bold text-red-500 uppercase tracking-widest'>
-                        Next Grand Prix
-                    </span>
-                    <span className='text-[10px] font-bold text-red-500 uppercase tracking-widest'>
                         {label}
                     </span>
                     <div className='flex items-center gap-2'>

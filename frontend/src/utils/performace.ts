@@ -98,26 +98,21 @@ export function buildPaceConsistency(
     });
 }
 
-export function buildPitStopLeaderboard(pitStops: PitStop[]): DriverPitSummary[] {
-    const map: Record<number, { durations: number[]; hasStopDuration: boolean }> = {};
-
+export function buildPitStopLeaderboard(pitStops: PitStop[], metric: 'stationary' | 'lane' = 'stationary'): DriverPitSummary[] {
+    const map: Record<number, number[]> = {};
     for (const pit of pitStops) {
-        const hasStop = pit.stop_duration !== null && pit.stop_duration !== undefined;
-        const duration = hasStop ? pit.stop_duration! : pit.lane_duration;
-        if (!duration) continue;
-
-        if (!map[pit.driver_number]) map[pit.driver_number] = { durations: [], hasStopDuration: hasStop };
-        map[pit.driver_number].durations.push(duration);
-        if (hasStop) map[pit.driver_number].hasStopDuration = true;
+        const duration = metric === 'stationary' ? pit.stop_duration : pit.lane_duration;
+        if (duration == null || !(duration > 0)) continue;
+        (map[pit.driver_number] ??= []).push(duration);
     }
 
     return Object.entries(map)
-        .map(([driverNumber, { durations, hasStopDuration }]) => ({
+        .map(([driverNumber, durations]) => ({
             driverNumber: Number(driverNumber),
             bestStop: Math.min(...durations),
             avgStop: durations.reduce((s, t) => s + t, 0) / durations.length,
             totalStops: durations.length,
-            usingLaneDuration: !hasStopDuration,
+            usingLaneDuration: metric === 'lane',
         }))
         .sort((a, b) => a.bestStop - b.bestStop);
 }

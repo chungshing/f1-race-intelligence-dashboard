@@ -1,3 +1,4 @@
+import { sessionTeam } from './sessionChampionship';
 import { DriverResult, SupabaseRaceResultRow } from '@/types/results';
 import { DriverStanding } from '@/types/standing';
 import { parseJsonField } from '@/utils/form';
@@ -77,6 +78,17 @@ export function buildPoleStats(
         counts.set(driverNumber, current);
     };
 
+    const teamCounts = new Map<string, { counts: Counts; color: string }>();
+    const credit = (row: SupabaseRaceResultRow, number: number, field: keyof Counts) => {
+        const name = sessionTeam(row, number);
+        if (!name) return;
+        const entry = teamCounts.get(name) ?? {
+            counts: { poles: 0, wins: 0, winsFromPole: 0 },
+            color: row.roster![number].teamColor.slice(1),
+        };
+        entry.counts[field]++;
+        teamCounts.set(name, entry);
+    };
     let racesCompared = 0;
     let poleSitterWon = 0;
 
@@ -84,6 +96,8 @@ export function buildPoleStats(
         const pole = topOf(quali);
         const winner = topOf(race);
 
+        if (quali && pole != null) credit(quali, pole, 'poles');
+        if (race && winner != null) credit(race, winner, 'wins');
         if (pole != null) bump(pole, 'poles');
         if (winner != null) bump(winner, 'wins');
 
@@ -92,6 +106,9 @@ export function buildPoleStats(
             if (pole === winner) {
                 poleSitterWon++;
                 bump(pole, 'winsFromPole');
+                if (race && quali && sessionTeam(race, pole) === sessionTeam(quali, pole)) {
+                    credit(race, pole, 'winsFromPole');
+                }
             }
         }
     }
@@ -100,7 +117,6 @@ export function buildPoleStats(
         b.poles - a.poles || b.wins - a.wins || a.name.localeCompare(b.name);
 
     const driverStats: PoleStat[] = [];
-    const teamCounts = new Map<string, { counts: Counts; color: string }>();
 
     for (const [driverNumber, c] of counts) {
         if (c.poles === 0 && c.wins === 0) continue;
@@ -111,15 +127,6 @@ export function buildPoleStats(
         const teamColor = standing?.teamColor ?? '71717a';
 
         driverStats.push(toStat(String(driverNumber), name, teamName, teamColor, c));
-
-        const team = teamCounts.get(teamName) ?? {
-            counts: { poles: 0, wins: 0, winsFromPole: 0 },
-            color: teamColor,
-        };
-        team.counts.poles += c.poles;
-        team.counts.wins += c.wins;
-        team.counts.winsFromPole += c.winsFromPole;
-        teamCounts.set(teamName, team);
     }
 
     const teamStats = [...teamCounts.entries()].map(([teamName, t]) =>

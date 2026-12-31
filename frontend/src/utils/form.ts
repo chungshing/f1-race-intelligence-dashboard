@@ -1,3 +1,5 @@
+import { getChronologicalMeetingOrder } from '@/lib/racePoints';
+import type { RaceWeekend } from '@/types/race';
 import { SupabaseRaceResultRow } from '@/types/results';
 
 export interface DriverFormEntry {
@@ -23,10 +25,14 @@ export function parseJsonField<T>(raw: string | T[] | undefined): T[] {
     return raw;
 }
 
-export function buildPodium(raceRows: SupabaseRaceResultRow[]): PodiumEntry[] {
-    const mainRace = raceRows
-        .filter((r) => r.session_name === 'Race')
-        .sort((a, b) => b.meeting_key - a.meeting_key)[0];
+function chronological(rows: SupabaseRaceResultRow[], calendar: RaceWeekend[]) {
+    const order = new Map(getChronologicalMeetingOrder(calendar).map((key, index) => [key, index]));
+    return rows.filter((r) => r.session_name === 'Race')
+        .sort((a, b) => (order.get(a.meeting_key) ?? -1) - (order.get(b.meeting_key) ?? -1));
+}
+
+export function buildPodium(raceRows: SupabaseRaceResultRow[], calendar: RaceWeekend[]): PodiumEntry[] {
+    const mainRace = chronological(raceRows, calendar).at(-1);
 
     if (!mainRace) return [];
 
@@ -45,13 +51,10 @@ export function buildPodium(raceRows: SupabaseRaceResultRow[]): PodiumEntry[] {
 export function buildRecentForm(
     allRaceRows: SupabaseRaceResultRow[],
     driverNumbers: number[],
-    limit = 5
+    limit = 5,
+    calendar: RaceWeekend[] = []
 ): DriverFormEntry[] {
-    const racesSorted = allRaceRows
-        .filter((r) => r.session_name === 'Race')
-        .sort((a, b) => b.meeting_key - a.meeting_key)
-        .slice(0, limit)
-        .reverse(); // oldest → newest left to right
+    const racesSorted = chronological(allRaceRows, calendar).slice(-limit);
 
     return driverNumbers.map((driverNumber) => ({
         driverNumber,

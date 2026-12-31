@@ -1,22 +1,25 @@
 'use client';
 
+import { suspensionVisits } from '@/utils/raceControl';
 import React from 'react';
 import { TABLE_CONTAINER_CLASS } from '@/utils/styles';
 import { buildPitStopLeaderboard } from '@/utils/performace';
-import { PitStop } from '@/types/results';
+import { PitStop, RaceControlEvent } from '@/types/results';
 import { Timer } from 'lucide-react';
 
 interface Props {
+    raceControl?: RaceControlEvent[] | null;
     pitStops: PitStop[];
     lookup: Record<number, { name: string; team: string; teamColor: string }>;
 }
 
-export function PitStopLeaderboard({ pitStops, lookup }: Props) {
-    const rows = buildPitStopLeaderboard(pitStops);
-    if (!rows.length) return null;
+export function PitStopLeaderboard({ pitStops, lookup, raceControl }: Props) {
+    const [metric, setMetric] = React.useState<'stationary' | 'lane'>('stationary');
+    const holds = suspensionVisits(pitStops, raceControl ?? []);
+    const ordinary = pitStops.filter(p => !holds.has(p));
+    const rows = buildPitStopLeaderboard(ordinary, metric);
 
-    const bestOverall = rows[0].bestStop;
-    const isLaneFallback = rows.some((r) => r.usingLaneDuration);
+    const bestOverall = rows[0]?.bestStop;
 
     return (
         <div className={`${TABLE_CONTAINER_CLASS} flex flex-col`}>
@@ -26,20 +29,21 @@ export function PitStopLeaderboard({ pitStops, lookup }: Props) {
                     <h3 className='text-xs font-bold text-zinc-400 uppercase tracking-widest'>
                         Pit Stop Leaderboard
                     </h3>
-                    {isLaneFallback && (
-                        <span
-                            className='text-[9px] font-bold text-amber-500/60 border border-amber-500/30 px-1.5 py-0.5 rounded cursor-help'
-                            title='Stop duration unavailable from OpenF1 — showing pit lane duration instead'
-                        >
-                            LANE
-                        </span>
-                    )}
+                    <select className='bg-zinc-900 text-xs' aria-label='Pit timing metric' value={metric}
+                        onChange={e => setMetric(e.target.value === 'lane' ? 'lane' : 'stationary')}>
+                        <option value='stationary'>Stationary</option>
+                        <option value='lane'>Pit lane</option>
+                    </select>
                 </div>
                 <span className='text-[10px] text-zinc-400 font-medium uppercase tracking-wider'>
-                    Ranked by best stop
+                    Best recorded time
                 </span>
             </div>
 
+            <p className='px-4 py-2 text-xs text-zinc-400'>
+                Missing {metric} times excluded ({ordinary.length - rows.reduce((sum, row) => sum + row.totalStops, 0)} visits)
+                {holds.size > 0 && ` · ${holds.size} red flag holds excluded`}
+            </p>
             <div className='overflow-x-auto overflow-y-auto max-h-83.5 xl:max-h-none xl:flex-1 xl:min-h-0 scrollbar-thin scrollbar-thumb-zinc-800 scrollbar-track-transparent'>
                 <table className='w-full text-xs'>
                     <thead>

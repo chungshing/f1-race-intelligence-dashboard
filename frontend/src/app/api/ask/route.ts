@@ -1,3 +1,6 @@
+import { loadSessionRosters, type SessionRef } from '@/lib/sessionRosters';
+import { conflicts } from '@/utils/stintChecks';
+import { venueLabel } from '@/lib/venues';
 import { mapRaceWeekends } from '@/hooks/useRaceWeekends';
 import { mapDriverStandings, mapTeamStandings } from '@/hooks/useStandings';
 import {
@@ -167,7 +170,11 @@ const readTools = [
     },
 ];
 
-async function driverNames() {
+async function driverNames(row?: SessionRef) {
+    if (row) {
+        const roster = (await loadSessionRosters([row]))[row.session_key] ?? {};
+        return new Map(Object.entries(roster).map(([number, info]) => [Number(number), info]));
+    }
     const standings = await getStandings();
     return new Map<number, { name: string; team: string }>(
         standings.map((d): [number, { name: string; team: string }] => [
@@ -227,7 +234,7 @@ async function sessionResults(args: Args) {
     const row = rows.find((r) => r.session_name.toLowerCase() === sessionName);
     if (!row) return { error: 'Session not found', available: rows.map((r) => r.session_name) };
 
-    const names = await driverNames();
+    const names = await driverNames(row);
     const who = (n: number) => names.get(n)?.name ?? `Driver ${n}`;
 
     let gridEntries = parseJsonField<StartingGridEntry>(row.starting_grid_json)
@@ -265,7 +272,8 @@ async function sessionResults(args: Args) {
         .sort((a, b) => a.pos - b.pos)
         .map((g) => ({ pos: g.pos, driver: who(g.driverNumber) }));
 
-    const pitStops = parseJsonField<PitStop>(row.pit_stops_json).map((p) => ({
+    const visits = parseJsonField<PitStop>(row.pit_stops_json);
+    const pitStops = visits.map((p) => ({
         driver: who(p.driver_number),
         lap: p.lap_number,
         laneSeconds: p.lane_duration,
@@ -275,7 +283,7 @@ async function sessionResults(args: Args) {
     const stintsByDriver = new Map<string, string[]>();
     for (const s of parseJsonField<Stint>(row.stints_json)) {
         const list = stintsByDriver.get(who(s.driver_number)) ?? [];
-        list.push(`${s.compound} L${s.lap_start}-${s.lap_end}`);
+        list.push(`${conflicts(s, visits) ? 'Unverified (pit mismatch)' : s.compound} L${s.lap_start}-${s.lap_end}`);
         stintsByDriver.set(who(s.driver_number), list);
     }
 
@@ -311,7 +319,7 @@ async function sessionResults(args: Args) {
 
     return {
         country: race.country,
-        circuit: race.circuit,
+        circuit: venueLabel(race.circuit),
         session: row.session_name,
         classification,
         grid,
@@ -355,7 +363,7 @@ async function raceStory(args: Args) {
             pitStops: parseJsonField<PitStop>(row.pit_stops_json),
             raceControl: parseJsonField<RaceControlEvent>(row.race_control_json),
             classification: parseJsonField<DriverResult>(row.classification_json),
-            names: await driverNames(),
+            names: await driverNames(row),
             requested: String(args.drivers ?? ''),
         }),
     };
@@ -446,13 +454,23 @@ async function teamSeason(args: Args) {
     }
 
     const drivers = mapDriverStandings(await getStandings());
-    const weekends = mapRaceWeekends(await getRaces());
-    const profile = buildConstructorProfile(team, drivers, await getRaceResults(), weekends);
+    const calendar = mapRaceWeekends(await getRaces());
+    const results = (await getRaceResults()).filter(row => /^(race|sprint|sprint race)$/i.test(row.session_name));
+    const year = calendar.filter(w => results.some(r => r.meeting_key === w.meetingKey)).at(-1)?.year;
+    const weekends = calendar.filter(w => w.year === year);
+    const rows = results.filter(row => weekends.some(w => w.meetingKey === row.meeting_key));
+    const rosters = await loadSessionRosters(rows);
+    const scoped = rows.map(row => ({ ...row, roster: rosters[row.session_key] }));
+    const profile = buildConstructorProfile(team, drivers, scoped, weekends);
 
     const round = (value: number | null) => (value === null ? null : Number(value.toFixed(2)));
 
     return {
         team: profile.teamName,
+        year,
+        unresolvedSessions: scoped.filter(row => parseJsonField(row.classification_json)
+            .some(d => !row.roster?.[d.driverNumber]?.team || row.roster[d.driverNumber].team === 'Unknown'))
+            .map(row => row.session_key),
         championshipPosition: profile.currentPosition,
         points: profile.currentPoints,
         wins: profile.stats.wins,
@@ -505,7 +523,7 @@ async function circuitHistory(args: Args) {
     const result = await fetchCircuitHistory(date);
     if (!result.ok) return { error: result.error };
 
-    return { circuit: race.circuit, country: race.country, ...result.data };
+    return { circuit: venueLabel(race.circuit), country: race.country, ...result.data };
 }
 
 async function driverCareer(args: Args) {
@@ -566,7 +584,7 @@ async function raceForecast(args: Args) {
 
     return {
         country: race.country,
-        circuit: race.circuit,
+        circuit: venueLabel(race.circuit),
         forecastFor: weather.place,
         sessions,
         note: 'Forecast for the hour each session starts, in local time at the circuit.',
@@ -582,7 +600,7 @@ async function runTool(name: string, args: Args) {
                     races: races.map((r, i) => ({
                         round: i + 1,
                         country: r.country,
-                        circuit: r.circuit,
+                        circuit: venueLabel(r.circuit),
                         year: r.year,
                         raceDate: r.sessions.find((s) => s.sessionName === 'Race')?.dateStart,
                     })),

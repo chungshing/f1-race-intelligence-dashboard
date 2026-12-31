@@ -13,6 +13,7 @@ const VENUES: Venue[] = [
     { specific: ['melbourne', 'albert park'], generic: ['australia'], lat: -37.85, lon: 144.97 },
     { specific: ['shanghai'], generic: ['china'], lat: 31.34, lon: 121.22 },
     { specific: ['suzuka'], generic: ['japan'], lat: 34.84, lon: 136.54 },
+    { specific: ['sepang', 'kuala lumpur'], generic: ['malaysia'], lat: 2.76083, lon: 101.738 },
     { specific: ['sakhir', 'bahrain international'], generic: ['bahrain'], lat: 26.03, lon: 50.51 },
     { specific: ['jeddah'], generic: ['saudi'], lat: 21.63, lon: 39.1 },
     { specific: ['miami'], generic: [], lat: 25.96, lon: -80.24 },
@@ -68,4 +69,12 @@ export function findVenue(weekend: Pick<RaceWeekend, 'circuit' | 'country'>) {
         VENUES.find((v) => v.specific.some((k) => text.includes(k))) ??
         VENUES.find((v) => v.generic.some((k) => text.includes(k)));
     return hit ? { lat: hit.lat, lon: hit.lon } : null;
+}
+
+export function isSepang(circuit: string) {
+    return /sepang|kuala lumpur/i.test(circuit);
+}
+
+export function venueLabel(circuit: string) {
+    return /^kuala lumpur$/i.test(circuit) ? 'Sepang, Kuala Lumpur, Malaysia' : circuit;
 }

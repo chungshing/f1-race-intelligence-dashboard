@@ -8,7 +8,7 @@ export function useConstructorProfile(teamName: string) {
         ? buildConstructorProfile(team, drivers, rows, races)
         : null;
     return {
-        data, loading,
+        data, season, loading,
         error: error ? 'Failed to load constructor profile' :
             !loading && !team ? `Team not found in ${season}` : null,
     };

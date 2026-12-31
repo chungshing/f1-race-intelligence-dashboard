@@ -41,6 +41,7 @@ const CATEGORY_BADGE: Record<string, string> = {
 
 export function RaceControlPanel({ raceControl }: Props) {
     const events = Array.isArray(raceControl) ? raceControl : [];
+    const [category, setCategory] = useState('');
     const [showAll, setShowAll] = useState(false);
 
     const classified = useMemo(
@@ -48,24 +49,31 @@ export function RaceControlPanel({ raceControl }: Props) {
         [events]
     );
 
+    const filtered = classified.filter(({ event }) => !category || (event.category ?? 'Other') === category);
     const visible = showAll
-        ? classified
-        : classified.filter((e) => e.importance === 'high' || e.importance === 'milestone');
+        ? filtered
+        : filtered.filter((e) => e.importance === 'high' || e.importance === 'milestone');
 
-    const hiddenCount = classified.length - visible.length;
+    const hiddenCount = filtered.length - visible.length;
 
     if (events.length === 0) return null;
 
     return (
         <div className={TABLE_CONTAINER_CLASS}>
-            <div className='p-4 pl-5 border-b border-zinc-900 bg-zinc-900/20 flex items-center justify-between'>
+            <div className='p-4 pl-5 border-b border-zinc-900 bg-zinc-900/20 flex flex-wrap gap-2 items-center justify-between'>
                 <h3 className='text-xs font-bold text-zinc-400 uppercase tracking-widest'>
                     Race Control
                 </h3>
                 <div className='flex items-center gap-3'>
                     <span className='text-[10px] text-zinc-400 font-medium uppercase tracking-wider'>
-                        {visible.length} of {events.length} events
+                        {visible.length} of {filtered.length} events
                     </span>
+                    <select aria-label='Event category' value={category} onChange={e => setCategory(e.target.value)}
+                        className='rounded border border-zinc-700 bg-zinc-900 p-1 text-xs'>
+                        <option value=''>All categories</option>
+                        {[...new Set(events.map(e => e.category ?? 'Other'))].map(key =>
+                            <option key={key} value={key}>{CATEGORY_LABEL[key] ?? key}</option>)}
+                    </select>
                     <button
                         onClick={() => setShowAll((prev) => !prev)}
                         className='text-[10px] font-bold text-zinc-400 hover:text-zinc-200 uppercase tracking-wider transition-colors'
@@ -103,6 +111,9 @@ export function RaceControlPanel({ raceControl }: Props) {
                             </span>
 
                             <p className='text-xs text-zinc-300 leading-relaxed flex-1 pt-0.5'>
+                                {event.date && <time className='mr-2 font-mono text-zinc-400' dateTime={event.date}>
+                                    {new Date(event.date).toLocaleTimeString()}
+                                </time>}
                                 {event.message}
                             </p>
                         </div>

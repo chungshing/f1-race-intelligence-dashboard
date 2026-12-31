@@ -2,6 +2,7 @@ import { STALE } from '@/lib/cacheTimes';
 import { useQuery } from '@tanstack/react-query';
 
 export interface DriverCareer {
+    failed?: string[];
     wins: number | null;
     poles: number | null;
     podiums: number | null;

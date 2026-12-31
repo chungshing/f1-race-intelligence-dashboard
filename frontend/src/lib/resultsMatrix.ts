@@ -1,3 +1,4 @@
+import { raceLabels } from '@/utils/seasonCells';
 import { getChronologicalMeetingOrder, groupByMeeting, isSprintSession } from '@/lib/racePoints';
 import { RaceWeekend } from '@/types/race';
 import { DriverResult, SupabaseRaceResultRow } from '@/types/results';
@@ -50,6 +51,7 @@ export function buildResultsMatrix(
     weekends: RaceWeekend[]
 ): ResultsMatrix {
     const byMeeting = groupByMeeting(rawRows);
+    const labels = raceLabels(weekends);
     const weekendByKey = new Map(weekends.map((w) => [w.meetingKey, w]));
 
     const rounds: MatrixRound[] = [];
@@ -75,7 +77,7 @@ export function buildResultsMatrix(
 
         rounds.push({
             meetingKey,
-            country: weekend?.country ?? raceSession?.country ?? '',
+            country: labels.get(meetingKey) ?? raceSession?.country ?? '',
             round: rounds.length + 1,
             hasSprint: sprint.length > 0 || sprintScheduled,
             upcoming: race.length === 0,

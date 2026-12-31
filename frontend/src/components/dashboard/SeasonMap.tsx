@@ -1,6 +1,6 @@
 'use client';
 
-import { findVenue } from '@/lib/venues';
+import { findVenue, isSepang } from '@/lib/venues';
 import { RaceWeekend } from '@/types/race';
 import { geoNaturalEarth1, geoPath, type GeoPermissibleObjects } from 'd3-geo';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -156,7 +156,7 @@ export default function SeasonMap({
                     ? [
                           {
                               key: w.meetingKey,
-                              country: w.country,
+                              country: isSepang(w.circuit) ? 'Sepang' : w.country,
                               lat: venue.lat,
                               lon: venue.lon,
                               x: point[0],
@@ -240,14 +240,14 @@ export default function SeasonMap({
             role='img'
             aria-label='World map of the race calendar'
         >
-            <path d={landPath} fill='#18181b' stroke='#27272a' strokeWidth={0.5 / view.k} />
+            <path d={landPath} fill='#18181b' stroke='#71717a' strokeWidth={0.8 / view.k} />
 
             {legs.map((leg) => (
                 <path
                     key={leg.key}
                     d={leg.d}
                     fill='none'
-                    stroke={leg.done ? 'rgba(16,185,129,0.45)' : '#3f3f46'}
+                    stroke={leg.done ? 'rgba(16,185,129,0.8)' : '#a1a1aa'}
                     strokeWidth={0.8}
                     strokeDasharray={leg.done ? undefined : '3 3'}
                     vectorEffect='non-scaling-stroke'
@@ -300,7 +300,7 @@ export default function SeasonMap({
                                 y={label.dy / view.k}
                                 textAnchor={label.anchor}
                                 fontSize={10 / view.k}
-                                fill={isSelected ? '#f4f4f5' : '#a1a1aa'}
+                                fill={isSelected ? '#ffffff' : '#e4e4e7'} stroke='#09090b' strokeWidth={2 / view.k} paintOrder='stroke'
                                 fontWeight={isSelected ? 700 : 400}
                                 style={{ pointerEvents: 'none' }}
                             >

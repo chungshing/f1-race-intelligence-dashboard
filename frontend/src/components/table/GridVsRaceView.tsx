@@ -181,7 +181,7 @@ export function GridVsRaceView({ pairs, lookup, activeSessionName, leftSlot }: P
             <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
                 <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
                     <p className='text-[10px] font-bold text-zinc-400 uppercase tracking-widest'>
-                        {pair.gridSession.sessionName} → {pair.raceSession.sessionName}
+                        {pair.isOfficialGrid ? 'Grid' : pair.gridSession.sessionName} → Finish
                     </p>
                     {!pair.isOfficialGrid && (
                         <span className='text-[10px] font-bold text-amber-500 uppercase tracking-widest'>
@@ -238,7 +238,7 @@ export function GridVsRaceView({ pairs, lookup, activeSessionName, leftSlot }: P
                     <Card>
                         <CardHeader
                             icon={ArrowRight}
-                            title='Grid → Finish'
+                            title={pair.isOfficialGrid ? 'Grid → Finish' : 'Qualifying → Finish'}
                             right={
                                 <CardMeta>
                                     {pair.gridLabel} vs {pair.raceSession.sessionName}

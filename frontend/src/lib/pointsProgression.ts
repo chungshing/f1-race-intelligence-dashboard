@@ -1,3 +1,4 @@
+import { raceLabels } from '@/utils/seasonCells';
 import {
     groupByMeeting,
     getChronologicalMeetingOrder,
@@ -30,6 +31,7 @@ export function buildPointsProgression(
     const topDrivers = [...topDriversInput].sort((a, b) => b.points - a.points);
 
     const byMeeting = groupByMeeting(raceRows);
+    const labels = raceLabels(weekends);
     const meetingOrder = getChronologicalMeetingOrder(weekends);
 
     const teamColorCount = new Map<string, number>();
@@ -59,7 +61,7 @@ export function buildPointsProgression(
         if (!raceSession) continue;
 
         round++;
-        const point: PointsProgressionPoint = { round, country: raceSession.country };
+        const point: PointsProgressionPoint = { round, country: labels.get(meetingKey) ?? raceSession.country };
 
         for (const driver of topDrivers) {
             let roundPoints = 0;

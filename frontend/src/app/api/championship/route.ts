@@ -5,6 +5,7 @@ import {
     type SessionDriverStanding,
     type SessionTeamStanding,
 } from '@/lib/sessionChampionship';
+import { loadSessionRosters } from '@/lib/sessionRosters';
 import { NextResponse } from 'next/server';
 
 const BASE = 'https://api.openf1.org/v1';
@@ -30,15 +31,25 @@ export async function GET(request: Request) {
         return NextResponse.json({ error: 'Invalid meeting or session key' }, { status: 400 });
     }
     try {
-        const roster = getSessionRows<SessionDriver>('drivers', sessionKey).catch(() => []);
-        if (rosterOnly) return NextResponse.json(mapSessionRoster(sessionKey, await roster));
-        const [drivers, teams, driverRoster] = await Promise.all([
+        if (rosterOnly) {
+            const roster = await getSessionRows<SessionDriver>('drivers', sessionKey);
+            return NextResponse.json(mapSessionRoster(sessionKey, roster));
+        }
+        const refs = (params.get('sessions') || '').split(',').filter(Boolean).map(pair => {
+            const [meeting_key, session_key] = pair.split(':').map(Number);
+            return { meeting_key, session_key };
+        });
+        if (refs.length > 100 || refs.some(r => !validKey(r.meeting_key) || !validKey(r.session_key))) {
+            return NextResponse.json({ error: 'Invalid session references' }, { status: 400 });
+        }
+        refs.push({ meeting_key: meetingKey, session_key: sessionKey });
+        const [drivers, teams, rosters] = await Promise.all([
             getSessionRows<SessionDriverStanding>('championship_drivers', sessionKey),
             getSessionRows<SessionTeamStanding>('championship_teams', sessionKey),
-            roster,
+            loadSessionRosters(refs),
         ]);
-        const result = mapSessionChampionship(meetingKey, sessionKey, drivers, teams, driverRoster);
-        return NextResponse.json(result);
+        const result = mapSessionChampionship(meetingKey, sessionKey, drivers, teams, [], rosters[sessionKey]);
+        return NextResponse.json({ ...result, rosters });
     } catch {
         return NextResponse.json({ error: 'Championship data is temporarily unavailable' }, { status: 502 });
     }

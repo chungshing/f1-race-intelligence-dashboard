@@ -10,6 +10,7 @@ import { getPositionColor, TABLE_CONTAINER_CLASS, TABLE_THEAD_CLASS } from '@/ut
 import Link from 'next/link';
 import { useState } from 'react';
 import { SeasonDataStatus } from '@/components/ui/SeasonDataStatus';
+import { SeasonSelector } from '@/components/ui/SeasonSelector';
 import { PageHeading } from '@/components/ui/PageHeading';
 
 const PLACEHOLDER_TEAMS = new Set(['', 'Unknown']);
@@ -157,14 +158,14 @@ export default function ConstructorComparePage() {
     usePageTitle('Compare Constructors');
     const [teamA, setTeamA] = useState<string | null>(null);
     const [teamB, setTeamB] = useState<string | null>(null);
-    const { data, allTeams, season, loading, error } = useConstructorComparison(teamA, teamB);
+    const { data, allTeams, season, selectSeason, loading, error } = useConstructorComparison(teamA, teamB);
 
     const teams = allTeams.filter((t) => !PLACEHOLDER_TEAMS.has(t.teamName));
 
     return (
         <AppLayout>
             <div className='space-y-6'>
-                <PageHeading eyebrow='Head to head' title={`${season} Constructor Comparison`} description='Choose two teams to compare points, qualifying, pit lane times and race results.' />
+                <PageHeading actions={<SeasonSelector season={season} onChange={selectSeason} />} eyebrow='Head to head' title={`${season} Constructor Comparison`} description='Choose two teams to compare points, qualifying, pit lane times and race results.' />
 
                 {loading ? (
                     <div className='h-24 bg-zinc-900/40 border border-zinc-800/50 rounded-xl animate-pulse' />
@@ -307,6 +308,11 @@ export default function ConstructorComparePage() {
                                 />
                             </ChartSection>
                             <ChartSection title='Median Pit Lane Time (s)' className=''>
+                                {data.rounds.filter(r => r.holds.length).map(r =>
+                                    <p key={r.meetingKey} className='mb-2 text-xs text-amber-400'>
+                                        R{r.round} {r.country} · Red flag holds excluded from pit pace · {r.holds.join(' · ')}
+                                    </p>
+                                )}
                                 <TeamComparisonChart
                                     data={data.rounds}
                                     keyA='aPit'

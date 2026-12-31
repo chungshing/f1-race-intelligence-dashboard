@@ -1,3 +1,6 @@
+import { raceLabels } from '@/utils/seasonCells';
+import { sessionTeam } from './sessionChampionship';
+import { suspensionVisits } from '@/utils/raceControl';
 import {
     buildConstructorProfile,
     ConstructorProfile,
@@ -21,6 +24,7 @@ export interface TeamCompareRound {
     bCumulative: number;
     aQualiGap: number | null;
     bQualiGap: number | null;
+    holds: string[];
     aPit: number | null;
     bPit: number | null;
     aDrivers: DriverContribution[];
@@ -59,11 +63,7 @@ function median(values: number[]): number {
 // Average gap to pole in seconds per team, per qualifying session.
 function qualiGapsByMeeting(
     rows: SupabaseRaceResultRow[],
-    drivers: DriverStanding[]
 ): Map<number, Map<string, number>> {
-    const teamByDriver = new Map<number, string>(
-        drivers.map((d): [number, string] => [d.driverNumber, d.teamName])
-    );
     const out = new Map<number, Map<string, number>>();
 
     for (const row of rows) {
@@ -78,7 +78,7 @@ function qualiGapsByMeeting(
         const pole = Math.min(...times.map((t) => t.time));
         const gaps = new Map<string, number[]>();
         for (const { driverNumber, time } of times) {
-            const team = teamByDriver.get(driverNumber);
+            const team = sessionTeam(row, driverNumber);
             if (!team) continue;
             const list = gaps.get(team) ?? [];
             list.push(time - pole);
@@ -96,21 +96,26 @@ function qualiGapsByMeeting(
 // Pit lane time is used for every stop: stationary time is missing for later races.
 function laneTimesByTeam(
     rows: SupabaseRaceResultRow[],
-    drivers: DriverStanding[]
+    holds: Map<number, { team: string; pit: PitStop }[]>
 ): Map<string, Map<number, number[]>> {
-    const teamByDriver = new Map<number, string>(
-        drivers.map((d): [number, string] => [d.driverNumber, d.teamName])
-    );
     const out = new Map<string, Map<number, number[]>>();
 
     for (const row of rows) {
         if (row.session_name !== 'Race') continue;
 
-        for (const pit of parseJsonField<PitStop>(row.pit_stops_json)) {
-            const team = teamByDriver.get(pit.driver_number);
+        const pits = parseJsonField<PitStop>(row.pit_stops_json);
+        const held = suspensionVisits(pits, parseJsonField(row.race_control_json));
+        for (const pit of pits) {
+            const team = sessionTeam(row, pit.driver_number);
             const lane = pit.lane_duration;
             if (!team || lane == null || !(lane > 0)) continue;
 
+            if (held.has(pit)) {
+                const visits = holds.get(row.meeting_key) ?? [];
+                visits.push({ team, pit });
+                holds.set(row.meeting_key, visits);
+                continue;
+            }
             const byMeeting = out.get(team) ?? new Map<number, number[]>();
             const list = byMeeting.get(row.meeting_key) ?? [];
             list.push(lane);
@@ -142,12 +147,13 @@ export function buildConstructorComparison(
 ): ConstructorComparisonResult {
     const profileA = buildConstructorProfile(teamA, drivers, raceRows, weekends);
     const profileB = buildConstructorProfile(teamB, drivers, raceRows, weekends);
-    const quali = qualiGapsByMeeting(raceRows, drivers);
+    const quali = qualiGapsByMeeting(raceRows);
 
     const resultsA = new Map(profileA.seasonResults.map((r) => [r.meetingKey, r]));
     const resultsB = new Map(profileB.seasonResults.map((r) => [r.meetingKey, r]));
 
-    const lanes = laneTimesByTeam(raceRows, drivers);
+    const holds = new Map<number, { team: string; pit: PitStop }[]>();
+    const lanes = laneTimesByTeam(raceRows, holds);
     const laneA = lanes.get(teamA.teamName);
     const laneB = lanes.get(teamB.teamName);
     const pitRanking = [...lanes.entries()]
@@ -165,6 +171,7 @@ export function buildConstructorComparison(
     let bCumulative = 0;
     let aRoundsWon = 0;
     let bRoundsWon = 0;
+    const labels = raceLabels(weekends);
 
     for (const meetingKey of getChronologicalMeetingOrder(weekends)) {
         const a = resultsA.get(meetingKey);
@@ -186,13 +193,16 @@ export function buildConstructorComparison(
         rounds.push({
             round,
             meetingKey,
-            country: a?.country ?? b?.country ?? '',
+            country: labels.get(meetingKey) ?? a?.country ?? b?.country ?? '',
             aPoints,
             bPoints,
             aCumulative,
             bCumulative,
             aQualiGap: gaps?.get(teamA.teamName) ?? null,
             bQualiGap: gaps?.get(teamB.teamName) ?? null,
+            holds: (holds.get(meetingKey) ?? [])
+                .filter(v => v.team === teamA.teamName || v.team === teamB.teamName)
+                .map(({ team, pit }) => `${team} #${pit.driver_number} L${pit.lap_number} ${pit.lane_duration.toFixed(2)}s`),
             aPit: aLane?.length ? median(aLane) : null,
             bPit: bLane?.length ? median(bLane) : null,
             aDrivers: a?.driverBreakdown ?? [],
